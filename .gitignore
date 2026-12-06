@@ -1,0 +1,13 @@
+/target
+/interop/target
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+.env
+.env.*
+/data/
+*.log
+*.p8
+*.p12
+*.pem

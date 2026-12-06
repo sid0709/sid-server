@@ -1,0 +1,207 @@
+# The three small services behind Caddy: email aliases, crash reports, the IP-protection relay.
+#
+#   cp deploy/services/env.example deploy/services/.env      then fill it in (see docs/alias.md, docs/crash.md, docs/relay.md)
+#   docker compose -f deploy/services/compose.yml --env-file deploy/services/.env up -d --build
+#
+# Published: Caddy (80, 443), the alias SMTP port (25) and the relay's TLS proxy port (8443). Everything else is
+# reachable inside the compose network only. Each service gets only its own settings, so a secret of one is not
+# in the environment of another.
+
+name: sid-services
+
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  stop_grace_period: 40s
+
+services:
+  alias:
+    <<: *service
+    image: sid-alias
+    build:
+      context: ../..
+      dockerfile: deploy/services/Dockerfile
+      args:
+        SERVICE: alias
+    # Caddy keeps its certificate keys readable by root only. The container runs as root so that it can read the mail
+    # host's certificate (for STARTTLS), with every capability dropped, a read-only filesystem and no way to gain more.
+    # Without TLS on port 25 (not recommended), remove the two TLS lines and run as the default user instead.
+    user: "0:0"
+    ports:
+      - "25:2525"
+    environment:
+      SID_ALIAS_DOMAIN: ${SID_ALIAS_DOMAIN:?set SID_ALIAS_DOMAIN in .env}
+      SID_ALIAS_HOSTNAME: ${SID_ALIAS_MAIL_HOST:?set SID_ALIAS_MAIL_HOST in .env}
+      SID_ALIAS_PUBLIC_URL: https://${SID_ALIAS_API_DOMAIN:?set SID_ALIAS_API_DOMAIN in .env}
+      SID_ALIAS_KEY: ${SID_ALIAS_KEY:?set SID_ALIAS_KEY in .env}
+      SID_TOKEN_PUBLIC_KEY: ${SID_TOKEN_PUBLIC_KEY:?set SID_TOKEN_PUBLIC_KEY in .env}
+      SID_ALIAS_OUT_HOST: ${SID_ALIAS_OUT_HOST:?set SID_ALIAS_OUT_HOST in .env}
+      SID_ALIAS_HTTP_BIND: 0.0.0.0:8081
+      SID_ALIAS_SMTP_BIND: 0.0.0.0:2525
+      SID_ALIAS_DATA_DIR: /data
+      # Caddy is the one hop in front of the API: read the client address from the last X-Forwarded-For entry.
+      SID_ALIAS_TRUST_PROXY_HOPS: "1"
+      SID_ALIAS_SMTP_TLS_CERT: /caddy-data/caddy/certificates/${SID_CADDY_ISSUER:-acme-v02.api.letsencrypt.org-directory}/${SID_ALIAS_MAIL_HOST}/${SID_ALIAS_MAIL_HOST}.crt
+      SID_ALIAS_SMTP_TLS_KEY: /caddy-data/caddy/certificates/${SID_CADDY_ISSUER:-acme-v02.api.letsencrypt.org-directory}/${SID_ALIAS_MAIL_HOST}/${SID_ALIAS_MAIL_HOST}.key
+      # Optional: passed on only when set in .env.
+      SID_ALIAS_OUT_PORT:
+      SID_ALIAS_OUT_TLS:
+      SID_ALIAS_OUT_USER:
+      SID_ALIAS_OUT_PASSWORD:
+      SID_ALIAS_OUT_TIMEOUT:
+      SID_ALIAS_IDLE_TIMEOUT:
+      SID_ALIAS_DATA_TIMEOUT:
+      SID_ALIAS_MAX_CONNECTIONS:
+      SID_ALIAS_NOTIFY_FROM:
+      SID_ALIAS_OPERATOR_EMAIL:
+      SID_ALIAS_ADMIN_TOKEN:
+      SID_ALIAS_MAX_MESSAGE:
+      SID_ALIAS_MAX_ALIASES:
+      SID_ALIAS_RATE_ALIAS:
+      SID_ALIAS_RATE_ACCOUNT:
+      SID_ALIAS_RATE_CREATE:
+      SID_ALIAS_RATE_API:
+      SID_ALIAS_RATE_CONNECT:
+      SID_ALIAS_RATE_UNKNOWN:
+      SID_ALIAS_RATE_CONFIRM:
+      SID_ALIAS_MAX_CONNECTIONS_PER_ADDRESS:
+      SID_ALIAS_REWRITE_FROM:
+      SID_ALIAS_STRIP_TRACKING:
+      SID_ALIAS_REPLIES:
+      SID_ALIAS_COMPLAINT_LIMIT:
+      SID_ALIAS_BOUNCE_LIMIT:
+      SID_ALIAS_BLOCKLIST:
+      SID_LOG:
+    volumes:
+      - alias-data:/data
+      - caddy-data:/caddy-data:ro
+    healthcheck:
+      test: ["CMD", "sid-service", "--healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on: [caddy]
+
+  crash:
+    <<: *service
+    image: sid-crash
+    build:
+      context: ../..
+      dockerfile: deploy/services/Dockerfile
+      args:
+        SERVICE: crash
+    environment:
+      SID_CRASH_INGEST_KEYS: ${SID_CRASH_INGEST_KEYS:?set SID_CRASH_INGEST_KEYS in .env}
+      SID_CRASH_BIND: 0.0.0.0:8082
+      SID_CRASH_DATA_DIR: /data
+      SID_CRASH_TRUST_PROXY_HOPS: "1"
+      # Optional: passed on only when set in .env.
+      SID_CRASH_ADMIN_TOKEN:
+      SID_CRASH_MAX_DUMP:
+      SID_CRASH_RATE_PER_IP:
+      SID_CRASH_RATE_GLOBAL:
+      SID_CRASH_RATE_WINDOW:
+      SID_CRASH_RETENTION:
+      SID_CRASH_MAX_STORAGE:
+      SID_CRASH_MAX_CONCURRENT_UPLOADS:
+      SID_CRASH_MAX_UPLOADS_PER_CLIENT:
+      SID_CRASH_MAX_REPORTS:
+      SID_CRASH_UPLOAD_TIMEOUT:
+      SID_CRASH_MIN_UPLOAD_RATE:
+      SID_CRASH_STACKWALK:
+      SID_LOG:
+    volumes:
+      - crash-data:/data
+    healthcheck:
+      test: ["CMD", "sid-service", "--healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  relay:
+    <<: *service
+    image: sid-relay
+    build:
+      context: ../..
+      dockerfile: deploy/services/Dockerfile
+      args:
+        SERVICE: relay
+    # As for the alias service: root without capabilities, to read the key Caddy keeps for the relay's host name.
+    user: "0:0"
+    ports:
+      - "8443:8443"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    environment:
+      SID_TOKEN_PUBLIC_KEY: ${SID_TOKEN_PUBLIC_KEY:?set SID_TOKEN_PUBLIC_KEY in .env}
+      SID_RELAY_TLS_BIND: 0.0.0.0:8443
+      SID_RELAY_TLS_CERT: /caddy-data/caddy/certificates/${SID_CADDY_ISSUER:-acme-v02.api.letsencrypt.org-directory}/${SID_RELAY_DOMAIN:?set SID_RELAY_DOMAIN in .env}/${SID_RELAY_DOMAIN}.crt
+      SID_RELAY_TLS_KEY: /caddy-data/caddy/certificates/${SID_CADDY_ISSUER:-acme-v02.api.letsencrypt.org-directory}/${SID_RELAY_DOMAIN}/${SID_RELAY_DOMAIN}.key
+      # The plain proxy port stays on the container's own loopback (the default) and is not reachable.
+      SID_RELAY_HTTP_BIND: 0.0.0.0:8083
+      SID_RELAY_TRUST_PROXY_HOPS: "1"
+      SID_RELAY_ABUSE_LOG: /data/abuse.jsonl
+      # Optional: passed on only when set in .env.
+      SID_RELAY_METRICS_TOKEN:
+      SID_RELAY_PEER_SECRETS:
+      SID_RELAY_UPSTREAM:
+      SID_RELAY_UPSTREAM_TOKEN:
+      SID_RELAY_DENYLIST:
+      SID_RELAY_ALLOWED_PORTS:
+      SID_RELAY_MAX_CONNS_PER_ACCOUNT:
+      SID_RELAY_MAX_CONNS_TOTAL:
+      SID_RELAY_RATE_BPS_PER_ACCOUNT:
+      SID_RELAY_DAILY_BYTES_PER_ACCOUNT:
+      SID_RELAY_IDLE_TIMEOUT:
+      SID_RELAY_HEADER_TIMEOUT:
+      SID_RELAY_CONNECT_TIMEOUT:
+      SID_RELAY_DRAIN:
+      SID_RELAY_MAX_PREAUTH:
+      SID_RELAY_MAX_PREAUTH_PER_ADDRESS:
+      SID_RELAY_UPSTREAM_INSECURE:
+      SID_RELAY_TLS_RELOAD:
+      SID_RELAY_DENYLIST_RELOAD:
+      SID_RELAY_MAX_LIFETIME:
+      SID_LOG:
+    volumes:
+      - relay-data:/data
+      - caddy-data:/caddy-data:ro
+    healthcheck:
+      test: ["CMD", "sid-service", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on: [caddy]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SID_ALIAS_API_DOMAIN: ${SID_ALIAS_API_DOMAIN:?set SID_ALIAS_API_DOMAIN in .env}
+      SID_ALIAS_MAIL_HOST: ${SID_ALIAS_MAIL_HOST:?set SID_ALIAS_MAIL_HOST in .env}
+      SID_CRASH_DOMAIN: ${SID_CRASH_DOMAIN:?set SID_CRASH_DOMAIN in .env}
+      SID_RELAY_DOMAIN: ${SID_RELAY_DOMAIN:?set SID_RELAY_DOMAIN in .env}
+      SID_ADMIN_NETS: ${SID_ADMIN_NETS:-127.0.0.1/32}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  alias-data:
+  crash-data:
+  relay-data:
+  caddy-data:
+  caddy-config:

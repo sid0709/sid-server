@@ -1,0 +1,116 @@
+# Security of Sid accounts, sync and send-tab
+
+This is the threat model of `sid-server` and the client library `account`: what the design protects, against whom, and where it stops. The wire format and every cryptographic parameter are in `protocol.md`; how to run the service safely is in `deploy.md`.
+
+## 1. What is protected
+
+| Asset | Where it lives | Protected by |
+|---|---|---|
+| The content of bookmarks, history, saved passwords, autofill addresses, open tabs, settings, extensions, reading list | Encrypted on the device, stored by the server as ciphertext | The account key (AK), which the server never has |
+| The account key | On each signed-in device (the platform's secure store); on the server only wrapped | The password (via Argon2id) and the recovery key |
+| The password | Nowhere. It never leaves the device | n/a |
+| Pages sent between devices (send-tab) | Sealed to the target device's key; the server relays ciphertext for up to seven days | X25519 sealed box, plus a tag only a holder of AK can make |
+| Sessions | Access token (15 minutes), refresh token (rotating) | Ed25519 signature, hashing, rotation, reuse detection |
+
+Two goals set the design: the server learns nothing about the content of anything synced, and a stolen database reveals no content. A lost password must not mean lost data (the recovery key), and a new device must need nothing but the email and the password.
+
+## 2. What the server sees
+
+| The server knows | It cannot learn |
+|---|---|
+| The email address of each account | The password, `master`, `wrap_key`, the account key, the recovery key |
+| Device names (as the person typed them) and platforms, each device's public key, when it was last seen | Anything inside a record: not a URL, a title, a user name, a password, a setting's value |
+| Which collections exist, how many records each holds, their sizes (padded to a multiple of 64 bytes, so a short and a slightly longer record look alike), when each record was written and by which device, and that a record was deleted | Which record is which (ids are random, or a keyed hash of the natural key: equal ids over time mean "the same item changed", not what the item is) |
+| When a device syncs, sends a tab or signs in; the network address of each request while it is handled | Where a sent tab leads or what it is called |
+| Account storage use, the 90-day tombstone horizon, pending send-tab messages (as ciphertext) | Whether a deletion is of a bookmark or of a password: it sees the collection, though |
+
+The server **does** hold the email addresses. A stolen database reveals who has an account and when they were active. If that matters more than the convenience of verification mail, the deployment can run with verification off and treat the address as a username, but the column remains.
+
+## 3. What a stolen database reveals
+
+An attacker with a copy of the database (a backup, a disk) and nothing else gets: emails, device names, public keys, ciphertext of every record, sizes and times, and for each account:
+
+- `Argon2id(auth_key)`: a verifier (19 MiB, 2 passes, random salt). Reaching a password from it means guessing passwords and, for each guess, running the client's own derivation first (64 MiB, 3 passes, salt from the email), then HKDF, then the verifier's Argon2id. The verifier does not make guessing cheaper than the client derivation alone.
+- `wrapped_ak`: AK encrypted under `wrap_key`. Guessing a password also lets the attacker try this directly, at the cost of the client derivation. **The strength of a password is the strength of the account** against an attacker holding the database. The service enforces only a minimum length (8 characters) through the client library; the person's choice does the rest.
+- `recovery_wrapped_ak` and `Argon2id(recovery_auth)`: protected by a 256-bit random key. Not guessable.
+- Refresh tokens and mail tokens as SHA-256 of random 256-bit values: not usable.
+
+Without a password or a recovery key, the ciphertext stays closed. With the token seed as well (`SID_TOKEN_SEED`), the attacker can sign access tokens for any account and device: the seed belongs in the environment of the running service, not in backups (`deploy.md`). Tokens only open the API; they do not decrypt anything.
+
+## 4. Passwords, change and recovery
+
+- **Sign-in.** The client derives `master` (Argon2id over the NFKC-normalized password, salted by the email), then `auth_key` and `wrap_key`. Only `auth_key` is sent, over TLS. The server cannot compute `wrap_key` from it: both are independent HKDF outputs of `master`.
+- **A malicious or phished server address.** `auth_key` is password-equivalent for that server only, and attackable by guessing like the verifier above. The client requires `https` (or a server on the same machine) and refuses Argon2 parameters outside 19 MiB to 1 GiB, 2 to 12 passes: a server cannot ask for a cheaper derivation than the protocol's floor.
+- **Password change** re-wraps AK under a new `wrap_key` and replaces the verifier; data is not re-encrypted. All other devices are signed out. **This does not cut off someone who already had the old password and copied the account key**: AK itself is unchanged. Rotating AK would mean re-encrypting everything and is not offered; the remedy is a new account.
+- **Recovery** needs the recovery key (256 random bits, shown once, with a checksum so a typo is caught before anything is sent). The server hands over `recovery_wrapped_ak` only for a matching `recovery_auth`, to a short single-use session. The client unwraps AK, takes a new password, wraps AK under it, and every older device and session is removed. The recovery key keeps working afterwards and can be replaced (`rotate_recovery_key`). **Lose the password and the recovery key together and the data cannot be read by anyone, the operator included.** That is the cost of the first goal.
+- **Lock-outs.** From the fifth wrong password in a row an email is locked for 2, 4, 8 ... seconds up to 15 minutes, whether or not the account exists (so a lock does not reveal existence), and a locked email is not checked at all. Each address also has its own budget. A person who can guess an email can therefore keep it locked; the cap keeps that to a nuisance. Counters live in memory and reset when the service restarts.
+- **Enumeration.** Sign-in, recovery and the key-derivation lookup answer the same for an unknown email and a wrong password, and take the same time (a dummy verification runs). **Sign-up answers `email_taken`** for an existing address; that tells whoever asks that the address is registered. It is rate limited (5 an hour per address) but cannot be hidden without a mail round-trip for every sign-up.
+
+## 5. Sessions
+
+Access tokens are Ed25519-signed (`crates/token`), last 15 minutes, carry scopes, and are checked against the device table on every request, so removing a device ends its sessions at once on this service. Services that only check the signature (aliases, relay) accept a removed device's token for up to 15 minutes. Refresh tokens are 32 random bytes, stored as SHA-256, rotate on every use, are bound to a device and live 90 days from their last use.
+
+A refresh token that comes back after it was rotated means two parties hold the session. The family is revoked and the device removed, so the stolen copy's access token stops working immediately; the legitimate device has to sign in again. A short leeway (10 seconds by default) lets a client that lost the answer to its own refresh try again.
+
+## 6. A hostile or compromised server
+
+The server is not trusted with content. What it can still do, and what the client does about it:
+
+| A server could | What happens |
+|---|---|
+| Read records | It cannot: it has only ciphertext (section 2). |
+| Change a record's ciphertext | The AEAD tag fails; the client skips the record, counts it (`undecryptable`) and keeps what it has. |
+| Move a record to another collection, account or id, or relabel its schema | The ciphertext is bound to all of those (AAD) and does not open. |
+| Give an old version of a record a newer time so that it wins | `updated_at` is bound into the ciphertext too: the old version does not open under the new time. |
+| Turn a record into a deletion, or make up a deletion | Deletions are sealed with the account key and bound to the time; a forged one does not open. A hostile server cannot make a client delete data it holds. (It can drop its own copy, which is withholding.) |
+| Substitute a device's public key to read sent tabs | A device's key carries a proof made with AK; senders refuse a device without a valid proof. The server cannot make one. |
+| Inject a send-tab message "from your other device" | The message carries a tag only a holder of AK can make, over the sender, recipient, id, address, title and time. A wrong tag is dropped and the message removed. |
+| Replay an old send-tab message | Dropped when older than eight days; shown once per run when repeated. A replay inside the window after a restart can show a page the person did send once, nothing more. |
+| **Withhold** records, a deletion or a message | **Not detectable.** A device sees only what it is given. A missing record looks like a record that does not exist. |
+| **Serve an older consistent state** (restore a backup, hide recent writes) | A device that already read further notices that the sequence number went back and stops (`rollback`). **A device that has never read further, such as one that has just signed in, cannot know.** There is no signed, device-held chain of heads in this version. |
+| Tell different devices different stories (fork) | Not detectable between devices. Each device sees a consistent history of its own. |
+| Learn when people sync, how much, and from which network address | Yes (section 2). |
+| Refuse service, or lock accounts by guessing their email | Yes, within the limits of section 4. |
+| Hand out a bad client or a bad update | Out of scope here: the app's own signing and update checks apply. A malicious server operator who controls the download can do anything. |
+
+Send-tab through the push providers (when configured) tells Apple or Google that a device was woken at a time. The wake-up carries no content.
+
+## 7. The devices
+
+Everything above assumes the devices are not compromised. A device that holds AK can read and write the whole account. Removing a device ends its sessions but does not take AK from it (see password change). The account key and the device's private key are stored by the host app in the platform's secure store; the library keeps them in memory in zeroizing buffers and never prints them (`Debug` of every key type shows `[redacted]`).
+
+## 8. Hardening of the service
+
+- Rust, `unsafe` forbidden in the workspace, parameterized SQL only (no string-built queries), strict base64url and field checks, request size limits (64 KiB, record batches 1 MiB), a limit on concurrent password hashes, per-route rate limits.
+- Constant-time comparison for every secret check (`subtle`); fixed dummy verification for unknown accounts.
+- Logs carry the route pattern, status and duration, never a path with ids, a query, a body, an email or an address. Rate limits are counted in memory and forgotten.
+- Every answer says `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; the one HTML page (the mailed verification link) sends a restrictive CSP and `X-Frame-Options: DENY`, and confirms with a button so a mail scanner that opens links does not confirm for the person.
+- TLS and HSTS come from the reverse proxy (`deploy/core/Caddyfile`). The service itself speaks plain HTTP and should be reachable from the proxy only.
+- Dependencies are the RustCrypto crates for every primitive (`argon2`, `chacha20poly1305`, `hkdf`, `hmac`, `sha2`, `x25519-dalek`, `subtle`, `zeroize`) and `ed25519-dalek` for tokens. There is no home-made primitive.
+
+## 9. Not done, on purpose or for later
+
+- Rotating the account key (re-encrypting everything) and so cutting a stolen device off the data for good.
+- Signed heads or a transparency log, which would let a new device detect a rollback or a fork.
+- Second factors (TOTP, passkeys) for sign-in. The password plus a device-held session is the whole of it.
+- Hiding sign-up's `email_taken`.
+- Moving the lock-out counters and rate limits to the database (they reset on restart; one service instance is assumed).
+- Push senders for APNs and FCM (the trait, configuration and call site exist; `deploy.md` says what an implementation needs).
+- A cross-device check that a collection was not truncated: `GET /v1/sync` gives heads, and nothing signs them.
+
+## 10. Where each property is tested
+
+| Property | Test |
+|---|---|
+| Argon2id, XChaCha20-Poly1305, X25519, HKDF, HMAC known answers | `account` unit tests (`crypto::*`) with RFC 9106 reference, draft-irtf-cfrg-xchacha, RFC 7748, RFC 5869, RFC 4231 vectors; labels cross-checked against an independent Python derivation |
+| Key derivation is deterministic and the email and password both matter | `crypto::keys::tests`, `crypto::kdf::tests` (including composed and decomposed Hangul) |
+| Records cannot be moved, relabeled, re-timed, deleted or revived by the server | `record::tests`, interop `a_server_that_alters_or_moves_records_is_noticed`, `a_server_cannot_delete_a_record_or_make_an_old_version_look_new` |
+| Last-writer-wins, stale writes, replays, delete against edit | `store::records::tests`, `api.rs` sync tests, interop `edits_deletions_and_replays_converge_on_every_device`, `random_edits_on_three_devices_converge_to_what_last_writer_wins_says` |
+| Rollback is noticed | interop `a_server_that_goes_back_in_time_is_noticed` |
+| Uniform answers, lock-out | `api.rs` `wrong_passwords_and_unknown_accounts_look_the_same_and_lock`, `limits::tests` |
+| Refresh rotation, reuse detection, leeway | `api.rs` `refreshing_rotates_and_a_reused_token_removes_the_device`, `a_retry_within_the_leeway_is_not_a_theft` |
+| Removing a device is immediate | `api.rs` `removing_a_device_ends_its_sessions_at_once`, interop `a_removed_device_is_signed_out_at_once_and_its_tabs_disappear` |
+| Password change and recovery | interop `changing_the_password_keeps_the_data_...`, `the_recovery_key_brings_back_an_account_...` |
+| Send-tab seal, forged message, replay window | `crypto::sealed::tests`, interop `send_tab_reaches_one_device_and_a_forged_message_is_dropped`, `a_message_the_server_keeps_beyond_its_time_is_taken_for_a_replay` |
+| The server's database holds no readable content | interop `two_devices_share_...` (the export contains none of the words) |
+| Quota, clock skew, pagination, offline queue | interop `a_full_account_a_wrong_clock_...`, `many_records_travel_in_pages_and_batches`, `edits_made_offline_wait_in_the_queue_...` |

@@ -1,0 +1,38 @@
+[package]
+name = "sid-crash"
+description = "Crash-report ingest of the Sid server: receives the minidumps CEF's crash reporter uploads, with consent"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "sid_crash"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sid-crash"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+base64.workspace = true
+flate2 = "1"
+http-body-util = "0.1"
+memchr = "2"
+minidump = "0.28"
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+sid-svc = { path = "../svc", default-features = false, features = ["http", "sqlite"] }
+thiserror.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "process", "time", "io-util", "sync", "net"] }
+tracing = "0.1"
+
+[dev-dependencies]
+http-body-util = { version = "0.1", features = ["channel"] }
+scroll = "0.13"
+tempfile = "3"
+
+[lints]
+workspace = true

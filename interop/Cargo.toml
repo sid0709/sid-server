@@ -1,0 +1,26 @@
+[package]
+name = "sid-interop"
+description = "The Sid client library (../sid/crates/account) against the real sid-server, in one process"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+publish = false
+
+# A workspace of its own, because it needs the Sid repository checked out next to this one
+# (`../../sid`): the main workspace must build without it.
+[workspace]
+
+[dependencies]
+account = { path = "../../sid/crates/account" }
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde_json = "1"
+sid-server = { path = "../crates/server" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net"] }
+ureq = "3.5"
+
+# Argon2 at opt-level 0 takes many seconds a derivation: build the dependencies optimized.
+[profile.dev.package."*"]
+opt-level = 3
+
+[lints.rust]
+unsafe_code = "forbid"

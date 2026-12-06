@@ -1,0 +1,46 @@
+# The account service behind Caddy (TLS, HSTS).
+#
+#   cp deploy/core/env.example deploy/core/.env      then fill it in (see docs/deploy.md)
+#   docker compose -f deploy/core/compose.yml --env-file deploy/core/.env up -d --build
+#
+# Only Caddy publishes ports. The service itself is reachable from Caddy alone.
+
+name: sid-core
+
+services:
+  sid-server:
+    build:
+      context: ../..
+      dockerfile: deploy/core/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Caddy is the one hop in front: read the client address from the last X-Forwarded-For entry.
+      SID_TRUST_PROXY: "true"
+    volumes:
+      - sid-data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [sid-server]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SID_DOMAIN: ${SID_DOMAIN:?set SID_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  sid-data:
+  caddy-data:
+  caddy-config:

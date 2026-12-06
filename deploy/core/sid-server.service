@@ -1,0 +1,40 @@
+# A systemd unit, for running the binary without Docker. Put the binary in /usr/local/bin, the environment in
+# /etc/sid-server.env (mode 0600), and run Caddy (or nginx) in front for TLS.
+#
+#   systemctl enable --now sid-server
+
+[Unit]
+Description=Sid account service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=sid
+Group=sid
+EnvironmentFile=/etc/sid-server.env
+Environment=SID_BIND=127.0.0.1:8787
+Environment=SID_DATABASE_URL=sqlite:///var/lib/sid/sid.db
+Environment=SID_TRUST_PROXY=true
+Environment=SID_LOG_FORMAT=json
+ExecStart=/usr/local/bin/sid-server serve
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+StateDirectory=sid
+# Nothing here needs more than its own files and the network.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

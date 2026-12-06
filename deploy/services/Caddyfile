@@ -1,0 +1,73 @@
+# Caddy in front of the three services. It gets and renews the certificates by itself (also for the mail host and the
+# relay host, which it does not otherwise serve: the alias and relay containers read those certificates from Caddy's
+# data volume). Every name comes from the environment (compose passes them in).
+#
+# No access log on purpose: the services keep no addresses, and Caddy should not either. Turn one on only to debug,
+# and not for long.
+
+(hardened) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+}
+
+# The alias API: the browser calls it with an access token. The confirmation link in the mail opens /confirm.
+{$SID_ALIAS_API_DOMAIN} {
+	import hardened
+	request_body {
+		max_size 32KB
+	}
+	# /admin is for the operator's own tools: keep it off the internet if you can (see docs/alias.md).
+	@admin path /admin /admin/*
+	respond @admin 404
+	reverse_proxy alias:8081
+}
+
+# The mail host the alias domain's MX record points at. Only here so that Caddy keeps a certificate for it, which the
+# alias container uses for STARTTLS on port 25.
+{$SID_ALIAS_MAIL_HOST} {
+	import hardened
+	respond "Sid mail host" 200
+}
+
+# Crash reports: the browser's crash reporter posts to /submit?key=... (a body of up to 20 MiB, plus the form around it).
+{$SID_CRASH_DOMAIN} {
+	import hardened
+	request_body {
+		max_size 22MB
+	}
+	# The admin area (reports can hold memory contents) answers only to the operator's addresses. Put yours in
+	# SID_ADMIN_NETS in .env (space-separated CIDRs, for example "203.0.113.0/24 2001:db8::/32").
+	@admin_denied {
+		path /admin /admin/*
+		not remote_ip {$SID_ADMIN_NETS:127.0.0.1/32}
+	}
+	respond @admin_denied 404
+	reverse_proxy crash:8082 {
+		transport http {
+			# A dump upload may be slow: the browser is on a bad connection after a crash.
+			response_header_timeout 2m
+			dial_timeout 5s
+		}
+	}
+}
+
+# The relay's operator side: abuse reports from other sites' operators, and the health check. Not /metrics.
+# The proxy itself (CONNECT) is on the relay's own TLS port, 8443, published by compose, not through Caddy: a web
+# server cannot also be an HTTP proxy on the same port. The certificate Caddy gets here is the one the relay uses.
+{$SID_RELAY_DOMAIN} {
+	import hardened
+	request_body {
+		max_size 16KB
+	}
+	@public path /abuse /healthz
+	handle @public {
+		reverse_proxy relay:8083
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

@@ -1,0 +1,30 @@
+# Caddy in front of sid-server. The domain comes from SID_DOMAIN (compose passes it in); Caddy gets and renews the
+# certificate by itself.
+
+{$SID_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	# Nothing the service accepts is larger than a record batch (1 MiB plus framing).
+	request_body {
+		max_size 1500KB
+	}
+
+	# No access log on purpose: the service keeps no addresses, and Caddy should not either. Turn one on only to
+	# debug, and not for long.
+
+	reverse_proxy sid-server:8787 {
+		# The event stream must not be buffered.
+		flush_interval -1
+		transport http {
+			# A little longer than the five minutes the service keeps a stream open.
+			response_header_timeout 6m
+			dial_timeout 5s
+		}
+	}
+}

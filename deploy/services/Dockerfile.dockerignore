@@ -1,0 +1,9 @@
+# What the image build must not send to the Docker daemon (BuildKit reads this file next to the Dockerfile).
+**/target
+**/.git
+interop
+**/.env
+**/*.db
+**/*.db-wal
+**/*.db-shm
+data
