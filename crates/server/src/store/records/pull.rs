@@ -1,6 +1,6 @@
 //! Reading records: pull pages and the full dump for the export.
 
-use rusqlite::Connection;
+use rusqlite::{Connection, params};
 
 use super::{PULL_BYTES, heads::head_of};
 use crate::{

@@ -1,5 +1,8 @@
 //! Synced records: heads, pull, push with last-writer-wins, wipes, tombstone pruning (protocol 7).
 
+// `push` reaches the account store as `super::accounts`.
+use super::accounts;
+
 mod heads;
 mod prune;
 mod pull;

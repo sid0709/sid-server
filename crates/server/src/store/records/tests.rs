@@ -1,7 +1,10 @@
+use rusqlite::Connection;
+
 use super::*;
 use crate::{
     config::DatabaseLocation,
     db::Db,
+    error::ApiResult,
     store::accounts::{self, tests::sample},
     util::random_id,
 };
