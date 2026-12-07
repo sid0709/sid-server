@@ -1,6 +1,6 @@
 //! Per-alias block lists.
 
-use rusqlite::{OptionalExtension as _, params};
+use sid_svc::rusqlite::{OptionalExtension as _, params};
 
 use super::{BlockError, MAX_BLOCKS, Store, StoreError, to_i64};
 

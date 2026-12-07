@@ -1,5 +1,7 @@
 //! Unit tests of the block list.
 
+use std::time::Duration;
+
 use super::*;
 
 #[test]

@@ -3,6 +3,7 @@ use std::{
 };
 
 use crate::common::*;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use sid_relay::{metrics::{Direction, Outcome}};
 use tokio::{net::{TcpStream}};
 use super::support::{connect_request, refusal};

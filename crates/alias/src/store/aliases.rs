@@ -1,6 +1,6 @@
 //! Aliases: listing, creating, updating and deleting them.
 
-use rusqlite::{OptionalExtension as _, params};
+use sid_svc::rusqlite::{OptionalExtension as _, params};
 use sid_svc::secret::random_hex;
 
 use super::{ALIAS_COLUMNS, Alias, CreateError, Store, StoreError, names, to_i64};

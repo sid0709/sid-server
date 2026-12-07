@@ -19,6 +19,8 @@ const STRIP_LIMIT: usize = 8 << 20;
 const MAX_HOPS: usize = 50;
 
 impl AppState {
+    // ---- delivery ----------------------------------------------------------------------------
+
     pub(super) async fn deliver(&self, peer: &Peer, tx: Transaction, body: Vec<u8>) -> Reply {
         let Some(to) = tx.rcpts.first() else {
             return Reply::new(554, "5.5.1 No recipient");
@@ -193,7 +195,7 @@ impl AppState {
     }
 }
 
-fn message_may_hold_html(raw: &[u8]) -> bool {
+pub(super) fn message_may_hold_html(raw: &[u8]) -> bool {
     let header_end = raw
         .windows(4)
         .position(|window| window == b"\r\n\r\n")

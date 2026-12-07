@@ -17,6 +17,11 @@ mod tests;
 pub use limits::Limits;
 pub use reports::find_complaint;
 
+#[cfg(test)]
+use deliver::message_may_hold_html;
+#[cfg(test)]
+use reports::is_feedback_report;
+
 use std::{
     collections::HashSet,
     ops::Deref,

@@ -1,6 +1,6 @@
 //! Correspondents: the reply tokens that lead back to the real address.
 
-use rusqlite::{OptionalExtension as _, params};
+use sid_svc::rusqlite::{OptionalExtension as _, params};
 use sid_svc::secret::random_hex;
 
 use super::{MAX_CONTACTS, ReplyRoute, Store, StoreError, Target, to_i64};

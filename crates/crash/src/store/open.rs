@@ -13,6 +13,8 @@ use sid_svc::{
     secret::random_bytes,
 };
 
+use std::sync::atomic::Ordering;
+
 use super::{MIGRATIONS, ROW_CHARGE_SQL, Store, StoreError, files::create_private_dir, hash::hex};
 
 impl Store {
@@ -104,7 +106,7 @@ fn load_or_create_salt(conn: &mut Connection) -> Result<[u8; 32], StoreError> {
 }
 
 /// What the storage cap counts, from the table: each distinct dump once, and every row's cost.
-fn stored_bytes(conn: &Connection) -> u64 {
+pub(super) fn stored_bytes(conn: &Connection) -> u64 {
     let sum = |sql: &str| {
         conn.query_row(sql, [], |row| row.get::<_, i64>(0))
             .map_or(0, |total| u64::try_from(total).unwrap_or(0))
@@ -115,7 +117,7 @@ fn stored_bytes(conn: &Connection) -> u64 {
         ))
 }
 
-fn row_count(conn: &Connection) -> u64 {
+pub(super) fn row_count(conn: &Connection) -> u64 {
     conn.query_row("SELECT COUNT(*) FROM reports", [], |row| {
         row.get::<_, i64>(0)
     })

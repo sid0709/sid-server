@@ -1,8 +1,8 @@
 //! Delivery: routing a local part, counters, bounces and complaints.
 
-use rusqlite::{OptionalExtension as _, params};
+use sid_svc::rusqlite::{OptionalExtension as _, params};
 
-use super::{Counter, Route, Store, StoreError, Target, names, to_i64};
+use super::{Counter, Route, Store, StoreError, Target, to_i64};
 
 impl Store {
     // ---- delivery ----------------------------------------------------------------------------

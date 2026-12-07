@@ -1,6 +1,10 @@
 //! Removing reports: one by id, and the retention sweep in small steps.
 
-use super::*;
+use super::{
+    files::{is_stale_file, list_dump_files, remove_empty_parents, remove_stale_files},
+    open::{row_count, stored_bytes},
+    *,
+};
 
 impl Store {
 
@@ -102,7 +106,7 @@ impl Store {
     }
 
     /// Removes up to [`SWEEP_BATCH`] expired rows, and the dumps nothing else refers to.
-    fn expire_batch(&self, conn: &Connection, cutoff: i64) -> Result<Step, StoreError> {
+    pub(super) fn expire_batch(&self, conn: &Connection, cutoff: i64) -> Result<Step, StoreError> {
         let removed: Vec<(String, i64, i64)> = {
             let mut statement = conn.prepare(&format!(
                 "DELETE FROM reports WHERE seq IN (SELECT seq FROM reports WHERE received_at < ?1 \
@@ -210,9 +214,9 @@ impl Store {
 
 /// What one step of the sweep did.
 #[derive(Default)]
-struct Step {
-    rows: u64,
-    files: u64,
+pub(super) struct Step {
+    pub(super) rows: u64,
+    pub(super) files: u64,
     orphans: u64,
     temp: u64,
     freed: u64,

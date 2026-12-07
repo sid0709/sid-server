@@ -4,6 +4,7 @@ use std::{
 };
 
 use crate::common::*;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use sid_relay::{config::UpstreamConfig, metrics::{Outcome}};
 use tokio::{net::{TcpListener}};
 use super::support::{connect_request, refusal};

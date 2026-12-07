@@ -1,8 +1,8 @@
 //! The operator's list of refused senders, reloaded from its file.
 
-use std::{collections::HashSet, path::PathBuf, sync::RwLock, time::SystemTime};
+use std::{path::PathBuf, sync::RwLock};
 
-use crate::address::{normalize, split};
+use crate::address::normalize;
 
 use super::{BlockState, Blocklist};
 

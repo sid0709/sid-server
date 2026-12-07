@@ -20,15 +20,20 @@ mod types;
 mod tests;
 
 use std::{
-    io,
-    path::PathBuf,
-    sync::{Arc, atomic::AtomicU64},
-    time::Duration,
+    fs,
+    io::{self, Write as _},
+    path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::{Duration, SystemTime},
 };
 
 use sid_svc::{
     db::{Db, DbError},
-    rusqlite,
+    rusqlite::{self, Connection, OptionalExtension, params_from_iter, types::Value},
+    secret::random_hex,
 };
 
 pub use files::{dump_path, write_temp_copy};

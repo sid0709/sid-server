@@ -3,7 +3,7 @@
 use super::*;
 
 /// Every file two levels below `dumps` (`ab/cd/<name>`), without the database lock.
-fn list_dump_files(dumps: &Path) -> Vec<PathBuf> {
+pub(super) fn list_dump_files(dumps: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     for first in read_dirs(dumps) {
         for second in read_dirs(&first) {
@@ -31,7 +31,7 @@ pub fn dump_path(dumps: &Path, sha: &str) -> PathBuf {
 
 /// Writes `bytes` to `path` through a temporary file next to it (so the rename cannot cross a
 /// file system) unless the file exists already. True when a new file was made.
-fn write_dump(path: &Path, bytes: &[u8]) -> io::Result<bool> {
+pub(super) fn write_dump(path: &Path, bytes: &[u8]) -> io::Result<bool> {
     if path.exists() {
         return Ok(false);
     }
@@ -89,7 +89,7 @@ fn private_file(path: &Path) -> io::Result<fs::File> {
 }
 
 #[cfg(unix)]
-fn create_private_dir(path: &Path) -> io::Result<()> {
+pub(super) fn create_private_dir(path: &Path) -> io::Result<()> {
     use std::os::unix::fs::DirBuilderExt;
     fs::DirBuilder::new()
         .recursive(true)
@@ -98,7 +98,7 @@ fn create_private_dir(path: &Path) -> io::Result<()> {
 }
 
 #[cfg(not(unix))]
-fn create_private_dir(path: &Path) -> io::Result<()> {
+pub(super) fn create_private_dir(path: &Path) -> io::Result<()> {
     fs::create_dir_all(path)
 }
 
@@ -115,7 +115,7 @@ fn read_dirs(dir: &Path) -> Vec<PathBuf> {
 }
 
 /// Removes the (now perhaps empty) two directory levels above a dump file, never `root` itself.
-fn remove_empty_parents(file: &Path, root: &Path) {
+pub(super) fn remove_empty_parents(file: &Path, root: &Path) {
     let mut dir = file.parent();
     for _ in 0..2 {
         match dir {
@@ -135,7 +135,7 @@ fn is_stale(entry: &fs::DirEntry) -> bool {
     entry.metadata().is_ok_and(|meta| is_stale_meta(&meta))
 }
 
-fn is_stale_file(path: &Path) -> bool {
+pub(super) fn is_stale_file(path: &Path) -> bool {
     fs::metadata(path).is_ok_and(|meta| is_stale_meta(&meta))
 }
 
@@ -147,7 +147,7 @@ fn is_stale_meta(meta: &fs::Metadata) -> bool {
 }
 
 /// Removes the stale files directly inside `dir`; returns how many.
-fn remove_stale_files(dir: &Path) -> u64 {
+pub(super) fn remove_stale_files(dir: &Path) -> u64 {
     let Ok(entries) = fs::read_dir(dir) else {
         return 0;
     };

@@ -20,12 +20,11 @@ mod tests;
 
 use std::sync::Arc;
 
-use rusqlite::{Connection, OptionalExtension as _, params};
+use rusqlite::Connection;
 use serde::Serialize;
 use sid_svc::{
     db::{Db, DbError},
     rusqlite,
-    secret::random_hex,
 };
 
 use crate::{crypto::Vault, names};

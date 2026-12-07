@@ -109,7 +109,7 @@ impl AppState {
 }
 
 /// Whether the message is an abuse report (RFC 5965, `multipart/report; report-type=feedback-report`).
-fn is_feedback_report(raw: &[u8]) -> bool {
+pub(super) fn is_feedback_report(raw: &[u8]) -> bool {
     let end = raw
         .windows(4)
         .position(|window| window == b"\r\n\r\n")

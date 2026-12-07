@@ -4,6 +4,7 @@ use std::{
 };
 
 use crate::common::*;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use sid_relay::{metrics::{Outcome, Reason}};
 use super::support::{connect_request};
 
