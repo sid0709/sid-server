@@ -19,9 +19,7 @@ fn the_confirmation_message_has_both_languages_the_link_and_valid_headers() {
     assert!(text.contains("Subject: "));
     let parsed = mail_parser::MessageParser::default().parse(&raw).unwrap();
     let body = parsed.body_text(0).unwrap();
-    assert!(
-        body.contains("https://api.alias.test/confirm?token=00112233445566778899aabbccddeeff")
-    );
+    assert!(body.contains("https://api.alias.test/confirm?token=00112233445566778899aabbccddeeff"));
     assert!(body.contains("이메일 별칭"));
     assert!(parsed.subject().unwrap().contains("확인"));
 }

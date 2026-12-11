@@ -119,9 +119,7 @@ fn with_replies_off_a_rewritten_from_keeps_replies_going_to_the_sender() {
         "From: Ann <ann@sender.example>\nReply-To: list@sender.example\nSubject: Hi\n\nbody\n",
     );
     let out = text(&build_forward(&parsed, &options(None, true)));
-    assert!(
-        out.contains("From: \"Ann (ann@sender.example)\" <calm-otter-abc234@alias.test>\r\n")
-    );
+    assert!(out.contains("From: \"Ann (ann@sender.example)\" <calm-otter-abc234@alias.test>\r\n"));
     assert!(out.contains("Reply-To: list@sender.example\r\n"));
 }
 

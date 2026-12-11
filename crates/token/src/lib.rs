@@ -301,7 +301,11 @@ mod tests {
             &token.replacen("v1", "v0", 1),
             &"x".repeat(MAX_TOKEN_LEN + 1),
         ] {
-            assert_eq!(verifier.verify(bad, NOW), Err(TokenError::Malformed), "{bad}");
+            assert_eq!(
+                verifier.verify(bad, NOW),
+                Err(TokenError::Malformed),
+                "{bad}"
+            );
         }
     }
 

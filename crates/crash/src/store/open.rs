@@ -18,7 +18,6 @@ use std::sync::atomic::Ordering;
 use super::{MIGRATIONS, ROW_CHARGE_SQL, Store, StoreError, files::create_private_dir, hash::hex};
 
 impl Store {
-
     /// Opens (creating what is missing) the database and directories under `data_dir`.
     pub fn open(data_dir: &Path) -> Result<Self, StoreError> {
         let dumps = data_dir.join("dumps");
@@ -80,7 +79,6 @@ impl Store {
         hasher.update(guid.as_bytes());
         hex(&hasher.finalize())[..16].to_owned()
     }
-
 }
 
 fn load_or_create_salt(conn: &mut Connection) -> Result<[u8; 32], StoreError> {

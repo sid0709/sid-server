@@ -1,13 +1,16 @@
 use std::{
     net::SocketAddr,
-    sync::{Arc, atomic::{AtomicUsize, Ordering}},
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
-use crate::common::*;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use sid_relay::{config::UpstreamConfig, metrics::{Outcome}};
-use tokio::{net::{TcpListener}};
 use super::support::{connect_request, refusal};
+use crate::common::*;
+use sid_relay::{config::UpstreamConfig, metrics::Outcome};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
 
 #[tokio::test]
 async fn a_second_relay_in_front_carries_the_tunnel_and_the_egress_does_the_judging() {

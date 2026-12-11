@@ -210,4 +210,3 @@ async fn sign_up_can_be_closed_or_need_an_invite() {
         StatusCode::CREATED
     );
 }
-

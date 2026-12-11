@@ -161,4 +161,3 @@ async fn the_recovery_key_sets_a_new_password_and_removes_every_old_session() {
         .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
-

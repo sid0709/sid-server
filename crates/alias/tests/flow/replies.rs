@@ -1,5 +1,5 @@
-use crate::common::{DOMAIN, Harness, message};
 use super::support::{REAL, SENDER, ready, sent_text};
+use crate::common::{DOMAIN, Harness, message};
 
 #[tokio::test]
 async fn replying_through_the_alias_never_shows_the_real_address() {

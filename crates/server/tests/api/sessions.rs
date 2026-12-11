@@ -333,4 +333,3 @@ async fn removing_a_device_ends_its_sessions_at_once() {
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
-

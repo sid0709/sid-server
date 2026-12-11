@@ -1,5 +1,5 @@
-use crate::common::{DOMAIN, Harness, message};
 use super::support::{REAL, SENDER, ready, sent_text};
+use crate::common::{DOMAIN, Harness, message};
 
 #[tokio::test]
 async fn a_message_to_an_alias_is_forwarded_with_a_rewritten_sender_and_counted() {

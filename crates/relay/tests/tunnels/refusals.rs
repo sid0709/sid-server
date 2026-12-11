@@ -1,15 +1,18 @@
 use std::{
     net::SocketAddr,
-    sync::{Arc, atomic::{AtomicUsize, Ordering}},
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::Duration,
 };
 
-use crate::common::*;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use sid_relay::{metrics::{Outcome, Reason}};
-use sid_token::scope;
-use tokio::{net::{TcpListener}};
 use super::support::{connect_request, refusal};
+use crate::common::*;
+use sid_relay::metrics::{Outcome, Reason};
+use sid_token::scope;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
 
 #[tokio::test]
 async fn without_a_good_token_every_failure_gets_the_same_answer() {

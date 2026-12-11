@@ -240,4 +240,3 @@ async fn old_tombstones_go_and_late_devices_are_told() {
     assert_eq!(page["reset"], "horizon");
     assert_eq!(page["records"].as_array().unwrap().len(), 1);
 }
-

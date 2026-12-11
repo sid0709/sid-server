@@ -171,4 +171,3 @@ pub(super) fn record(id: &str, updated_at: u64, fill: u8) -> Value {
 pub(super) fn now_millis(h: &Harness) -> u64 {
     h.state.clock.now_millis()
 }
-

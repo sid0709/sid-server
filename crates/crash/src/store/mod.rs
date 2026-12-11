@@ -15,9 +15,9 @@ mod insert;
 mod open;
 mod query;
 mod remove;
-mod types;
 #[cfg(test)]
 mod tests;
+mod types;
 
 use std::{
     fs,

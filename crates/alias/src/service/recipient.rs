@@ -92,7 +92,12 @@ impl AppState {
         Ok(())
     }
 
-    pub(super) async fn check_recipient(&self, peer: &Peer, tx: &Transaction, to: &str) -> Result<(), Reply> {
+    pub(super) async fn check_recipient(
+        &self,
+        peer: &Peer,
+        tx: &Transaction,
+        to: &str,
+    ) -> Result<(), Reply> {
         let Some(kind) = self.classify(to) else {
             return Err(self.unknown_for_other_domain(peer));
         };

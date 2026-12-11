@@ -213,8 +213,7 @@ async fn a_batch_that_exceeds_the_quota_is_refused_whole_and_a_delete_is_always_
         let (a, b, c) = (random_id(), random_id(), random_id());
         push_one(conn, &account, "history", "d", live(&a, 1, 1), quota)?;
         push_one(conn, &account, "history", "d", live(&b, 1, 1), quota)?;
-        let error =
-            push_one(conn, &account, "history", "d", live(&c, 1, 1), quota).unwrap_err();
+        let error = push_one(conn, &account, "history", "d", live(&c, 1, 1), quota).unwrap_err();
         assert_eq!(error.code, "quota_exceeded");
         // Nothing of the refused batch was stored.
         assert_eq!(

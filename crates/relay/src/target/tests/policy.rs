@@ -7,8 +7,7 @@ fn ports_are_checked_and_mail_ports_never_pass() {
         assert!(policy.check_port(port).is_ok());
     }
     for port in [
-        1, 21, 22, 23, 25, 53, 110, 143, 465, 587, 993, 2525, 3306, 5432, 6379, 8080, 8443,
-        65535,
+        1, 21, 22, 23, 25, 53, 110, 143, 465, 587, 993, 2525, 3306, 5432, 6379, 8080, 8443, 65535,
     ] {
         assert_eq!(
             policy.check_port(port),

@@ -1,11 +1,6 @@
 //! The service's rate limits and the open-connection counts.
 
-use std::{
-    collections::HashMap,
-    net::IpAddr,
-    sync::Mutex,
-    time::Duration,
-};
+use std::{collections::HashMap, net::IpAddr, sync::Mutex, time::Duration};
 
 use sid_svc::{ip::AddressKeys, ratelimit::RateLimiter};
 

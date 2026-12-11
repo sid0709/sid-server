@@ -4,9 +4,9 @@ mod errors;
 mod serve;
 mod state;
 mod submit;
-mod values;
 #[cfg(test)]
 mod tests;
+mod values;
 
 pub use serve::{router, run};
 pub use state::{AppState, RunError, Stats};

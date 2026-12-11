@@ -1,12 +1,10 @@
-use std::{
-    time::Duration,
-};
+use std::time::Duration;
 
-use crate::common::*;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use sid_relay::{metrics::{Reason}};
-use tokio::{net::{TcpStream}};
 use super::support::{connect_request, refusal};
+use crate::common::*;
+use sid_relay::metrics::Reason;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
 
 #[tokio::test]
 async fn heads_that_are_too_big_too_slow_or_not_http_get_the_right_answers() {

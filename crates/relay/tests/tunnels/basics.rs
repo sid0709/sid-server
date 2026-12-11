@@ -1,12 +1,10 @@
-use std::{
-    sync::{Arc},
-};
+use std::sync::Arc;
 
-use crate::common::*;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use sid_relay::{metrics::{Direction, Outcome}};
-use tokio::{net::{TcpStream}};
 use super::support::{connect_request, refusal};
+use crate::common::*;
+use sid_relay::metrics::{Direction, Outcome};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
 
 #[tokio::test]
 async fn connect_carries_bytes_both_ways_and_counts_them() {

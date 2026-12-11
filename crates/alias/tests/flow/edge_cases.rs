@@ -1,5 +1,5 @@
-use crate::common::{DOMAIN, Harness, message};
 use super::support::{SENDER, ready};
+use crate::common::{DOMAIN, Harness, message};
 
 #[tokio::test]
 async fn a_message_that_has_been_round_a_loop_is_stopped() {

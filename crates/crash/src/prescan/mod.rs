@@ -61,7 +61,6 @@ pub struct Scan {
     pub modules: bool,
 }
 
-
 mod checks;
 mod raw;
 #[cfg(test)]

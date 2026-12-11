@@ -8,7 +8,6 @@ use sid_svc::rusqlite::{Connection, params};
 use super::{NewReport, Store, StoreError, dump_path, files::write_dump};
 
 impl Store {
-
     /// Stores the dump (once per distinct content) and the row.
     pub async fn insert(&self, report: NewReport, dump: Bytes) -> Result<(), StoreError> {
         let store = self.clone();
@@ -63,5 +62,4 @@ impl Store {
             }
         }
     }
-
 }

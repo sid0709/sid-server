@@ -1,5 +1,5 @@
-use crate::common::{DOMAIN, Harness, message};
 use super::support::{SENDER, ready};
+use crate::common::{DOMAIN, Harness, message};
 
 #[tokio::test]
 async fn unknown_disabled_deleted_and_foreign_recipients_are_refused_at_rcpt_time() {

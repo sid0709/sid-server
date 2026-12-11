@@ -1,5 +1,5 @@
-use crate::common::{Harness, message};
 use super::support::{SENDER, ready};
+use crate::common::{Harness, message};
 
 #[tokio::test]
 async fn too_much_mail_for_one_alias_is_told_to_wait() {

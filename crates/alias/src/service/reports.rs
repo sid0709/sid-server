@@ -47,7 +47,12 @@ impl AppState {
 
     /// `postmaster@` and `abuse@`: handed to the operator. A complaint that names an alias (the
     /// forwarded message carried `X-Sid-Alias`) counts against that alias.
-    pub(super) async fn deliver_to_operator(&self, peer: &Peer, name: &str, body: Vec<u8>) -> Reply {
+    pub(super) async fn deliver_to_operator(
+        &self,
+        peer: &Peer,
+        name: &str,
+        body: Vec<u8>,
+    ) -> Reply {
         let Some(operator) = self.config.operator_email.clone() else {
             return Reply::new(550, "5.1.1 No such user here");
         };

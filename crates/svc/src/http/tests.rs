@@ -164,8 +164,7 @@ async fn a_client_that_dribbles_its_request_head_is_cut_off() {
         .unwrap();
     // The rest of the head never comes: the server closes the connection by itself.
     let mut rest = Vec::new();
-    let outcome =
-        tokio::time::timeout(Duration::from_secs(5), stream.read_to_end(&mut rest)).await;
+    let outcome = tokio::time::timeout(Duration::from_secs(5), stream.read_to_end(&mut rest)).await;
     assert!(outcome.is_ok(), "the half-sent request was held open");
     shutdown.trigger();
     task.await.unwrap().unwrap();

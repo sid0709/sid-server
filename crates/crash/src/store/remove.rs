@@ -7,7 +7,6 @@ use super::{
 };
 
 impl Store {
-
     /// Removes a report, and its dump when no other report shares it. False when there is none.
     pub async fn delete(&self, id: &str) -> Result<bool, StoreError> {
         let id = id.to_owned();
@@ -209,7 +208,6 @@ impl Store {
         }
         Ok(step)
     }
-
 }
 
 /// What one step of the sweep did.

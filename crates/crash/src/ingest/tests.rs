@@ -118,9 +118,7 @@ fn annotations_are_bounded_in_number_name_and_value() {
     let upload = parse(form(&parts)).unwrap();
     assert_eq!(upload.fields.len(), MAX_FIELDS);
     assert_eq!(upload.ignored, 50);
-    assert!(
-        upload.fields.contains_key("switch-0") && !upload.fields.contains_key("switch-249")
-    );
+    assert!(upload.fields.contains_key("switch-0") && !upload.fields.contains_key("switch-249"));
 
     let long_name = "n".repeat(MAX_NAME + 1);
     let ok_name = "n".repeat(MAX_NAME);
@@ -306,8 +304,7 @@ fn no_prefix_and_no_mutation_of_a_good_form_panics() {
 #[test]
 fn gzip_is_unpacked_within_its_limit_and_bombs_are_stopped() {
     let pack = |data: &[u8]| {
-        let mut encoder =
-            flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
         encoder.write_all(data).unwrap();
         encoder.finish().unwrap()
     };

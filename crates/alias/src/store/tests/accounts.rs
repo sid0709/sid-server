@@ -68,12 +68,8 @@ async fn the_real_address_is_encrypted_in_the_file() {
                 while let Some(row) = rows.next().unwrap() {
                     for column in 0..columns {
                         match row.get_ref(column).unwrap() {
-                            rusqlite::types::ValueRef::Blob(bytes) => {
-                                all.extend_from_slice(bytes)
-                            }
-                            rusqlite::types::ValueRef::Text(bytes) => {
-                                all.extend_from_slice(bytes)
-                            }
+                            rusqlite::types::ValueRef::Blob(bytes) => all.extend_from_slice(bytes),
+                            rusqlite::types::ValueRef::Text(bytes) => all.extend_from_slice(bytes),
                             _ => {}
                         }
                     }

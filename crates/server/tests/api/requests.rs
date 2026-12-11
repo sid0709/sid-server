@@ -239,4 +239,3 @@ async fn long_polling_answers_on_change_and_after_the_wait() {
         .await;
     assert_eq!(behind["changed"], true);
 }
-

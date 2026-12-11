@@ -3,7 +3,6 @@
 use super::*;
 
 impl Store {
-
     pub async fn count(&self) -> Result<u64, StoreError> {
         Ok(self
             .reader
@@ -138,7 +137,6 @@ impl Store {
             })
             .await?
     }
-
 }
 
 fn summary_from(row: &rusqlite::Row<'_>) -> rusqlite::Result<ReportSummary> {

@@ -1,8 +1,8 @@
 //! Housekeeping: purging old rows, statistics and raw access for tests.
 
-use rusqlite::params;
 #[cfg(test)]
 use rusqlite::Connection;
+use rusqlite::params;
 use sid_svc::rusqlite;
 
 use super::{CONTACT_TTL, Stats, Store, StoreError, to_i64, to_u64};

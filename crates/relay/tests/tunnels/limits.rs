@@ -1,12 +1,9 @@
-use std::{
-    sync::{Arc},
-    time::Duration,
-};
+use std::{sync::Arc, time::Duration};
 
+use super::support::connect_request;
 use crate::common::*;
+use sid_relay::metrics::{Outcome, Reason};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use sid_relay::{metrics::{Outcome, Reason}};
-use super::support::{connect_request};
 
 #[tokio::test]
 async fn an_account_cannot_open_more_tunnels_than_allowed() {

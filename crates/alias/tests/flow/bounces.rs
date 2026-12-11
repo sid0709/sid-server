@@ -1,6 +1,6 @@
+use super::support::{REAL, SENDER, ready};
 use crate::common;
 use crate::common::{DOMAIN, Harness, message};
-use super::support::{REAL, SENDER, ready};
 
 #[tokio::test]
 async fn bounces_are_counted_not_forwarded_and_too_many_switch_the_alias_off() {

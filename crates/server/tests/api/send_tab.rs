@@ -140,4 +140,3 @@ async fn a_sender_is_limited_per_minute() {
     }
     assert_eq!(last, StatusCode::TOO_MANY_REQUESTS);
 }
-

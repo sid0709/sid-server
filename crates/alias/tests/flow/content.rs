@@ -1,6 +1,6 @@
+use super::support::{SENDER, ready, sent_text};
 use crate::common;
 use crate::common::Harness;
-use super::support::{SENDER, ready, sent_text};
 
 #[tokio::test]
 async fn an_account_the_operator_disabled_forwards_nothing() {
