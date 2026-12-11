@@ -1,10 +1,7 @@
-/* Layout changes for narrower screens, loaded last. */
+/* Layout changes for narrower screens, loaded last. The hero's browser window is deliberately not in here: it keeps one
+   layout on every screen and is scaled to fit (fit.css). */
 
 @media (max-width: 1100px) {
-  .browser-body {
-    grid-template-columns: 188px minmax(0, 1fr) 264px;
-  }
-
   .hero-top {
     grid-template-columns: 1fr;
     gap: 32px;
@@ -116,56 +113,8 @@
     font-size: clamp(2.7rem, 13vw, 4.4rem);
   }
 
-  .demo-wrap {
+  .hero .fit {
     margin-top: 40px;
-  }
-
-  .browser-body {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-  }
-
-  .tab-rail {
-    flex-direction: row;
-    overflow-x: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .rail-label {
-    display: none;
-  }
-
-  .tab-item {
-    flex-shrink: 0;
-  }
-
-  .tab-clone {
-    max-height: none;
-    max-width: 0;
-    margin: 0;
-    padding: 8px 0;
-    border-width: 0;
-    transition: max-width 0.5s var(--ease), padding 0.5s var(--ease), opacity 0.4s ease;
-  }
-
-  .tab-clone[data-on="true"] {
-    max-width: 280px;
-    padding: 8px 10px;
-    border-width: 1px;
-  }
-
-  .agent-panel {
-    border-left: none;
-    border-top: 1px solid var(--border);
-  }
-
-  .form-grid-mock {
-    grid-template-columns: 1fr;
-  }
-
-  .address-bar .address-pill {
-    display: none;
   }
 
   .palette-trigger-text,

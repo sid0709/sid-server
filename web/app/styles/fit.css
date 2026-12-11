@@ -1,0 +1,29 @@
+/* A mock-up that is laid out at one fixed width and scaled to fit the screen (components/FitToWidth.tsx). Nothing in it
+   reflows, so it is the same picture on a phone as on a desktop.
+
+   The scale is the width available divided by the design width, never above 1. tan(atan2(a, b)) is the usual way to
+   get the unitless a / b out of two lengths. cqw is a percent of the width of .fit, the nearest container, so the
+   scale needs no script and the first paint is already right. */
+
+.fit {
+  container-type: inline-size;
+  --fit-scale: min(1, tan(atan2(100cqw, var(--fit-w))));
+}
+
+/* As tall as the picture is after scaling; the stage inside keeps its full layout height. */
+.fit-box {
+  height: calc(var(--fit-h) * var(--fit-scale));
+}
+
+.fit-stage {
+  width: var(--fit-w);
+  transform: scale(var(--fit-scale));
+  transform-origin: 0 0;
+}
+
+/* Without container units there is no scale: keep the picture whole and let it be dragged sideways. */
+@supports not (width: 1cqw) {
+  .fit {
+    overflow-x: auto;
+  }
+}

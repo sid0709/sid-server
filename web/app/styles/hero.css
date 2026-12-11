@@ -107,11 +107,15 @@
   color: var(--text-subtle);
 }
 
+/* The window keeps one layout and is scaled to the width available (fit.css); this is the space above it. */
+.hero .fit {
+  margin-top: 64px;
+}
+
 /* The window leans toward the pointer (set by HeroPointer) and sits on a pool of light. */
 .demo-wrap {
   position: relative;
   isolation: isolate;
-  margin-top: 64px;
   perspective: 1800px;
   --rx: 0deg;
   --ry: 0deg;

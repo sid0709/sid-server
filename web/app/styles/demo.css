@@ -112,7 +112,8 @@
   position: relative;
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr) 316px;
-  min-height: 490px;
+  /* The tallest the content gets (the question card is open), so the window never changes height while it plays. */
+  min-height: 494px;
 }
 
 .browser-body > * {
