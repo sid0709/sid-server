@@ -38,7 +38,26 @@ Environment `production` of the repository (deployments allowed from `main` only
 | `VPS_KNOWN_HOSTS` | secret | the VPS's SSH host key, so the workflow cannot be sent to another machine |
 | `VPS_USER` | variable | `sid-deploy` |
 
-The repository is public: the workflows run on pushes to `main` and manual runs only, never on pull requests, so a fork cannot reach these secrets.
+The repository is public. The two deploy workflows run on pushes to `main` and manual runs only, and `ci.yml` (which runs on pull requests) never sees these secrets, so a fork cannot reach them.
+
+## The pipeline
+
+```
+branch / pull request            push to main (service changed)            push to main (web/ changed)
+  ci.yml                           deploy.yml                                deploy-site.yml
+   rust: fmt, clippy, tests,        checks   = ci.yml, the same jobs          build: typecheck, build, tar.gz
+         smoke test of the binary   build    = release binary + smoke test    deploy: upload, swap `current`,
+   web: typecheck, build            deploy   = that exact binary to the VPS           check the page
+   scripts: shellcheck, actionlint           installer restarts, health check,
+                                             rolls back on failure; then the public check
+```
+
+- One set of checks: a pull request and `main` pass through the same `ci.yml`, and the compiler is pinned in `rust-toolchain.toml`, so a new Rust release cannot turn CI red by itself. To upgrade Rust, change that file and `rust-version` in `Cargo.toml` together, in their own change.
+- Built once: the binary that passed the smoke test (started with throwaway settings, answers `/healthz`, stops on SIGTERM) is the one that is uploaded; nothing is rebuilt for production.
+- Rollback of the service: automatic when `/healthz` does not come up after the restart (the installer puts `sid-server.prev` back). Later, to go back to an older commit, run Actions > Deploy > Run workflow on that commit, or on the VPS: `sudo cp -p /usr/local/bin/sid-server.prev /usr/local/bin/sid-server && sudo systemctl restart sid-server` (only the one previous binary is kept).
+- `audit.yml` checks the Rust and npm dependencies for known vulnerabilities every Monday and fails visibly; it does not block deploys. Dependabot opens weekly pull requests for Cargo, npm and the pinned actions; each one runs `ci.yml`.
+- Actions are pinned to a commit (the version is in the trailing comment); Dependabot keeps them current.
+- Recommended repository settings: protect `main` so that it needs the `CI` checks to pass (Settings > Branches). A direct push to `main` still deploys after the same checks, but only a pull request shows them before the merge.
 
 ## One-time setup (already done once)
 
@@ -49,7 +68,7 @@ The repository is public: the workflows run on pushes to `main` and manual runs 
 
 ## The landing page
 
-`web/` is a Next.js app exported as plain files (`output: "export"`), so no Node process runs on the VPS. `deploy-site.yml` runs when `web/` changes on `main`: `npm ci`, `npm run build`, a tar.gz of `web/out`, then `ssh sid-deploy@VPS site < site.tar.gz`. The forced command unpacks the archive as a new `releases/<time>/` and renames the `current` symlink onto it, so a visitor gets the old page or the new one, never a mix. To roll back, point `current` at an older release:
+`web/` is a Next.js app exported as plain files (`output: "export"`), so no Node process runs on the VPS. `deploy-site.yml` runs when `web/` changes on `main`: `npm ci`, `npm run typecheck`, `npm run build`, a tar.gz of `web/out`, then `ssh sid-deploy@VPS site < site.tar.gz`. The forced command unpacks the archive as a new `releases/<time>/` and renames the `current` symlink onto it, so a visitor gets the old page or the new one, never a mix. To roll back, point `current` at an older release:
 
 ```sh
 cd /var/www/browser.acornapply.com && sudo -u sid-deploy ln -sfn releases/<older> current.next && sudo -u sid-deploy mv -Tf current.next current
