@@ -2,7 +2,8 @@ name: Audit
 
 # Looks for known vulnerabilities in what the service and the landing page depend on. It is not part of a deploy: a new
 # advisory against an old dependency must not block an unrelated fix, but it should not go unseen either, so it runs
-# every week and fails visibly when something is found. It also runs on a branch that changes this file, to test it.
+# every week and fails visibly when something is found. It also runs on a branch that changes this file or a lock
+# file, so a dependency fix shows its effect before it is merged.
 on:
   schedule:
     - cron: "17 5 * * 1"
@@ -11,6 +12,9 @@ on:
     branches-ignore: [main]
     paths:
       - ".github/workflows/audit.yml"
+      - ".cargo/audit.toml"
+      - "Cargo.lock"
+      - "web/package-lock.json"
 
 permissions:
   contents: read
