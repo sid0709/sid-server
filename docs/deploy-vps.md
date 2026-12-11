@@ -1,13 +1,16 @@
 # Running on the VPS (nginx, certbot, GitHub Actions)
 
-`https://browser.acornapply.com` is the account and sync service for the Sid browsers (iPhone and desktop). It runs as a systemd service behind nginx, with certificates from certbot, and is deployed by GitHub Actions. `docs/deploy.md` is the general guide (Docker and Caddy); this page is what the VPS actually uses.
+`https://browser.acornapply.com` is one nginx site with two parts: the account and sync service for the Sid browsers (iPhone and desktop) under `/v1/` and `/healthz`, and the landing page (`web/`, a static Next.js export) on every other path. The service runs as a systemd service, certificates come from certbot, and GitHub Actions deploys both. `docs/deploy.md` is the general guide (Docker and Caddy); this page is what the VPS actually uses.
 
 ```
 GitHub (push to main)
-  └─ deploy.yml: test, build release binary (Ubuntu 24.04), upload over SSH
-        └─ sid-deploy@VPS  ── forced command ──> sid-deploy-receive ──sudo──> sid-deploy-install
-                                                    installs /usr/local/bin/sid-server, restarts, health check, rollback
-client ──443──> nginx (certbot TLS) ──127.0.0.1:8787──> sid-server (systemd, user `sid`, SQLite in /var/lib/sid)
+  ├─ deploy.yml       test, build the release binary (Ubuntu 24.04), upload over SSH:  ssh … binary
+  └─ deploy-site.yml  build web/ (static export), upload a tar.gz over SSH:            ssh … site    (only when web/ changed)
+        └─ sid-deploy@VPS ── forced command ──> sid-deploy-receive
+              binary: sudo sid-deploy-install   installs /usr/local/bin/sid-server, restarts, health check, rollback
+              site:   unpacks into /var/www/browser.acornapply.com/releases/<time>, repoints `current` in one rename
+client ──443──> nginx (certbot TLS) ──/v1/*, /healthz──> 127.0.0.1:8787 sid-server (systemd, user `sid`, SQLite in /var/lib/sid)
+                                    └─ everything else ─> /var/www/browser.acornapply.com/current   (static files)
 ```
 
 ## Pieces on the VPS
@@ -17,10 +20,12 @@ client ──443──> nginx (certbot TLS) ──127.0.0.1:8787──> sid-serv
 | Service binary | `/usr/local/bin/sid-server` (previous one: `sid-server.prev`) |
 | systemd unit | `/etc/systemd/system/sid-server.service` (from `deploy/core/sid-server.service`) |
 | Configuration and secrets | `/etc/sid-server.env`, mode 0600, root only. Made on the first deploy; the token seed is generated on the VPS and never leaves it |
-| Data | `/var/lib/sid/sid.db` |
-| nginx site | `/etc/nginx/sites-available/browser.acornapply.com` (from `deploy/vps/nginx-browser.acornapply.com.conf`) |
+| Data | `/var/lib/sid/sid.db`. It is embedded SQLite, so there is no database server to run. (The MongoDB, Redis and Qdrant on this machine belong to other apps; Sid does not use them) |
+| Landing page | `/var/www/browser.acornapply.com/releases/<time>/`, with the symlink `current` pointing at the live one. The newest five are kept |
+| nginx site | `/etc/nginx/sites-available/browser.acornapply.com`: first made from `deploy/vps/nginx-browser.acornapply.com.conf`, then edited by certbot (port 443, redirect). It includes the routes below |
+| nginx routes | `/etc/nginx/snippets/sid-browser.conf` (from `deploy/vps/nginx-browser-routes.conf`, refreshed by `bootstrap.sh`): `/v1/` and `/healthz` to the service, everything else from `current`, plus the security headers |
 | Certificate | `/etc/letsencrypt/live/browser.acornapply.com/`, renewed by the system's `certbot.timer` |
-| Deploy user | `sid-deploy`: no password, one key, which can only upload a binary and run `/usr/local/sbin/sid-deploy-install` through sudo |
+| Deploy user | `sid-deploy`: no password, one key. Its forced command accepts only `binary` (a new service binary, installed by root through one sudo rule) or `site` (the built page, unpacked into the web root, which this user owns). It can do nothing else |
 
 ## GitHub
 
@@ -33,14 +38,24 @@ Environment `production` of the repository (deployments allowed from `main` only
 | `VPS_KNOWN_HOSTS` | secret | the VPS's SSH host key, so the workflow cannot be sent to another machine |
 | `VPS_USER` | variable | `sid-deploy` |
 
-The repository is public: the workflow runs on pushes to `main` and manual runs only, never on pull requests, so a fork cannot reach these secrets.
+The repository is public: the workflows run on pushes to `main` and manual runs only, never on pull requests, so a fork cannot reach these secrets.
 
 ## One-time setup (already done once)
 
 1. DNS: an `A` record `browser.acornapply.com` to the VPS.
-2. Copy `deploy/vps/` and `deploy/core/sid-server.service` to the VPS and run `sudo bash bootstrap.sh "<deploy public key>"`. It adds the users, the unit and the nginx site (and removes the site again if `nginx -t` fails; no other site is touched).
+2. Copy `deploy/vps/` and `deploy/core/sid-server.service` to the VPS and run `sudo bash bootstrap.sh "<deploy public key>"`. It adds the users, the web root, the unit and the nginx site (and puts the site's files back if `nginx -t` fails; no other site is touched). Run it again without the key whenever the scripts or the routes change: it never overwrites a site that certbot has edited, and moves an older site that proxied every path to the service over to the routes snippet.
 3. Certificate: `sudo certbot --nginx -d browser.acornapply.com --redirect` (certbot edits the site to add port 443).
-4. The first push to `main` (or Actions > Deploy > Run workflow) installs the binary and creates `/etc/sid-server.env`.
+4. The first push to `main` (or Actions > Deploy > Run workflow) installs the binary and creates `/etc/sid-server.env`; Actions > Deploy site publishes the page.
+
+## The landing page
+
+`web/` is a Next.js app exported as plain files (`output: "export"`), so no Node process runs on the VPS. `deploy-site.yml` runs when `web/` changes on `main`: `npm ci`, `npm run build`, a tar.gz of `web/out`, then `ssh sid-deploy@VPS site < site.tar.gz`. The forced command unpacks the archive as a new `releases/<time>/` and renames the `current` symlink onto it, so a visitor gets the old page or the new one, never a mix. To roll back, point `current` at an older release:
+
+```sh
+cd /var/www/browser.acornapply.com && sudo -u sid-deploy ln -sfn releases/<older> current.next && sudo -u sid-deploy mv -Tf current.next current
+```
+
+Locally: `cd web && npm ci && npm run dev`. The sync card says "not reachable" until something answers `/v1/info` on the same origin; on the VPS the service does.
 
 ## Day to day
 
@@ -49,9 +64,12 @@ sudo systemctl status sid-server           # state
 sudo journalctl -u sid-server -f           # logs (no personal data in them)
 curl https://browser.acornapply.com/healthz
 sudo grep SID_INVITE_CODE /etc/sid-server.env      # the sign-up invite code to type in the browser
-sudo sid-server backup /root/sid-backup.db         # see docs/deploy.md section 8 (use the service user's env)
 ```
 
 Sign-up is open but needs the invite code (`SID_INVITE_CODE`). To close it, set `SID_REGISTRATION=closed` in `/etc/sid-server.env` and `sudo systemctl restart sid-server`. To rotate the deploy key: make a new key pair, replace the line in `/home/sid-deploy/.ssh/authorized_keys` (keep the `restrict,command=...` prefix) and update the `VPS_SSH_KEY` secret.
 
-A failed deploy rolls back to the previous binary by itself (`sid-deploy-install` checks `/healthz` for 30 seconds).
+A failed binary deploy rolls back to the previous binary by itself (`sid-deploy-install` checks `/healthz` for 30 seconds).
+
+## Backups
+
+Nothing is scheduled yet. The database is the only state (docs/deploy.md section 8 says what a backup holds and how to restore). `deploy/core/backup.sh` is written for the Docker setup; on this machine the consistent copy is made by `sid-server backup <file>`, run as user `sid` with the service's environment, because the database path (`SID_DATABASE_URL`) and the token seed come from the unit and from `/etc/sid-server.env`.

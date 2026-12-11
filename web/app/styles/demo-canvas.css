@@ -1,0 +1,214 @@
+/* The page the agent works on inside the browser mock: the travel-claim form, its fields, status chips and sources. */
+
+/* Page canvas */
+
+.browser-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  background: var(--bg);
+}
+
+.canvas-card {
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elev);
+}
+
+.canvas-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+.form-grid-mock {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field-mock {
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: 0.82rem;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+}
+
+.field-mock > span {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.68rem;
+  color: var(--text-subtle);
+}
+
+.field-mock.filled,
+.field-mock[data-state="done"] {
+  border-color: var(--accent-border);
+}
+
+.field-mock[data-state="typing"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.field-value {
+  min-height: 1.4em;
+}
+
+.field-mock[data-ask="true"] {
+  border-color: var(--signal-border);
+  background: var(--signal-soft);
+  animation: ask-pulse 1.8s ease-in-out infinite;
+}
+
+.field-mock em {
+  font-style: normal;
+  color: var(--signal);
+}
+
+@keyframes ask-pulse {
+  50% {
+    box-shadow: 0 0 0 4px var(--signal-soft);
+  }
+}
+
+.submit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 36px;
+  margin-top: 14px;
+}
+
+.btn-submit {
+  display: inline-flex;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--glass-strong);
+  color: var(--text-subtle);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background-color 0.4s ease, color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.btn-submit[data-ready="true"] {
+  border-color: transparent;
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  box-shadow: 0 8px 20px -6px var(--glow-cobalt);
+}
+
+.btn-submit[data-press="true"] {
+  animation: press 0.5s ease 0.6s;
+}
+
+@keyframes press {
+  40% {
+    transform: scale(0.93);
+  }
+}
+
+.success-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.success-chip[data-on="true"] {
+  opacity: 1;
+  transform: none;
+  transition-delay: 1.1s;
+}
+
+.sources-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sources-text {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.sources-text strong {
+  display: block;
+  color: var(--text);
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.status-chip[data-tone]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+.status-chip[data-tone="wait"] {
+  background: var(--signal-soft);
+  color: var(--signal);
+}
+
+.status-chip[data-tone="done"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.status-chip[data-tone="stop"] {
+  background: var(--glass-strong);
+  color: var(--text-muted);
+}
+
+.secret-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-elev-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+

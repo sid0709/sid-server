@@ -1,9 +1,66 @@
 #!/bin/bash
-# Forced command of the deploy key (see bootstrap.sh): reads the new sid-server binary from stdin, then hands it to the
-# installer. The key can do nothing else.
+# Forced command of the deploy key (see bootstrap.sh). What the client uploads is named by the command it asks ssh to
+# run, which sshd hands over in SSH_ORIGINAL_COMMAND. Only these are accepted:
+#
+#   (nothing) or "binary"   stdin is a new sid-server binary: it goes to the root installer, sid-deploy-install
+#   "site"                  stdin is a tar.gz of the built landing page (web/out): it becomes the live page
+#
+# The key can do nothing else: no shell, no other command, no forwarding (it is `restrict`ed in authorized_keys).
 set -euo pipefail
-incoming=/home/sid-deploy/incoming
-umask 077
-cat > "$incoming/sid-server.part"
-mv -f "$incoming/sid-server.part" "$incoming/sid-server"
-exec sudo -n /usr/local/sbin/sid-deploy-install
+cd /                                       # whatever directory the caller was in may not be readable by this user
+
+web_root=/var/www/browser.acornapply.com
+keep_releases=5
+work=
+
+cleanup() {
+    if [ -n "$work" ]; then rm -rf -- "$work"; fi
+}
+trap cleanup EXIT
+
+receive_binary() {
+    local incoming=/home/sid-deploy/incoming
+    umask 077
+    cat > "$incoming/sid-server.part"
+    mv -f "$incoming/sid-server.part" "$incoming/sid-server"
+    exec sudo -n /usr/local/sbin/sid-deploy-install
+}
+
+# The page lives in releases/<UTC time>/ and `current` is a symlink to the live release. Publishing is one rename of
+# that symlink, so a visitor gets the old page or the new one, never a mix. The newest few releases stay for a manual
+# rollback (point `current` at an older one).
+receive_site() {
+    local stamp release
+    umask 022
+    ulimit -f 204800                       # no single file over 200 MiB, whatever the archive claims
+    stamp=$(date -u +%Y%m%d%H%M%S)
+    release=$web_root/releases/$stamp
+    work=$web_root/.incoming-$stamp
+    mkdir -p -- "$web_root/releases"
+    rm -rf -- "$web_root"/.incoming-*      # what an interrupted upload left behind
+    mkdir -- "$work"
+
+    # The page is a few MiB; a runaway upload stops at 64 MiB instead of filling the disk.
+    head -c 67108864 | tar -xz --no-same-owner --no-same-permissions -C "$work"
+
+    [ -f "$work/index.html" ] || { echo "the archive has no index.html" >&2; exit 1; }
+    if [ -n "$(find "$work" ! -type f ! -type d -print -quit)" ]; then
+        echo "the archive holds something besides files and directories" >&2
+        exit 1
+    fi
+    chmod -R u=rwX,go=rX -- "$work"
+
+    mv -- "$work" "$release"
+    work=
+    ln -sfn -- "$release" "$web_root/current.next"
+    mv -Tf -- "$web_root/current.next" "$web_root/current"
+
+    printf '%s\n' "$web_root"/releases/* | sort | head -n "-$keep_releases" | xargs -r rm -rf --
+    echo "site published: $release"
+}
+
+case "${SSH_ORIGINAL_COMMAND:-}" in
+    "" | binary) receive_binary ;;
+    site) receive_site ;;
+    *) echo "sid-deploy-receive: unknown command" >&2; exit 2 ;;
+esac

@@ -1,10 +1,18 @@
 name: Deploy
 
-# Every push to main is tested, built and installed on the VPS behind https://browser.acornapply.com.
-# The secrets live in the `production` environment, which only main may deploy to.
+# A push to main that changes the service is tested, built and installed on the VPS behind https://browser.acornapply.com.
+# The landing page (web/) has its own workflow, deploy-site.yml; the files under deploy/ and the docs are installed by hand
+# (deploy/vps/bootstrap.sh) and are not part of the binary. The secrets live in the `production` environment, which only
+# main may deploy to.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "web/**"
+      - "deploy/**"
+      - "docs/**"
+      - "**/*.md"
+      - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
 
 permissions:
@@ -50,7 +58,7 @@ jobs:
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
           # The key's forced command reads the binary from stdin and runs the installer (deploy/vps/).
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            "$VPS_USER@$VPS_HOST" < target/release/sid-server
+            "$VPS_USER@$VPS_HOST" binary < target/release/sid-server
 
       - name: Check the public address
         run: |

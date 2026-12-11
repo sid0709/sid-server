@@ -1,0 +1,315 @@
+/* Effects shared across the page: scroll reveal, pointer light, aurora, marquee, caret, hatching. */
+
+/* Scroll reveal. Only hides when scripts run (the .js class is set before first paint). If the page script never
+   starts, everything shows after four seconds. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+  transition-delay: calc(var(--d, 0) * 90ms);
+}
+
+.js [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+.js:not([data-fx]) [data-reveal]:not(.in) {
+  animation: reveal-failsafe 0s 4s forwards;
+}
+
+@keyframes reveal-failsafe {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Pointer light on cards: a soft fill and a lit border that follow the cursor. */
+[data-spot] {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-spot]::before,
+[data-spot]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+[data-spot]::before {
+  z-index: -1;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), var(--accent-soft), transparent 62%);
+}
+
+[data-spot]::after {
+  padding: 1px;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), var(--accent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+[data-spot]:hover::before,
+[data-spot]:hover::after {
+  opacity: 1;
+}
+
+/* Aurora: slow, blurred light behind the hero and the closing call to action. */
+.aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.aurora i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  will-change: transform;
+}
+
+.aurora i:nth-child(1) {
+  width: 720px;
+  height: 720px;
+  left: -10%;
+  top: -34%;
+  background: radial-gradient(circle, rgba(51, 96, 232, 0.62), transparent 66%);
+  animation: drift-a 28s ease-in-out infinite alternate;
+}
+
+.aurora i:nth-child(2) {
+  width: 560px;
+  height: 560px;
+  right: -6%;
+  top: -18%;
+  background: radial-gradient(circle, rgba(127, 214, 255, 0.3), transparent 66%);
+  animation: drift-b 34s ease-in-out infinite alternate;
+}
+
+.aurora i:nth-child(3) {
+  width: 460px;
+  height: 460px;
+  left: 38%;
+  top: 22%;
+  background: radial-gradient(circle, rgba(255, 180, 84, 0.16), transparent 66%);
+  animation: drift-c 40s ease-in-out infinite alternate;
+}
+
+html[data-theme="light"] .aurora i:nth-child(1) {
+  background: radial-gradient(circle, rgba(44, 87, 216, 0.3), transparent 66%);
+}
+
+html[data-theme="light"] .aurora i:nth-child(2) {
+  background: radial-gradient(circle, rgba(29, 143, 196, 0.22), transparent 66%);
+}
+
+html[data-theme="light"] .aurora i:nth-child(3) {
+  background: radial-gradient(circle, rgba(255, 180, 84, 0.22), transparent 66%);
+}
+
+@keyframes drift-a {
+  to {
+    transform: translate3d(12vw, 9vh, 0) scale(1.14);
+  }
+}
+
+@keyframes drift-b {
+  to {
+    transform: translate3d(-10vw, 12vh, 0) scale(1.1);
+  }
+}
+
+@keyframes drift-c {
+  to {
+    transform: translate3d(-14vw, -6vh, 0) scale(1.22);
+  }
+}
+
+/* Marquee */
+.marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 56s linear infinite;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee-group {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0 12px 0 0;
+  list-style: none;
+}
+
+.marquee-group li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--glass);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.marquee-group i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Typing caret */
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--accent);
+  animation: blink 1s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* The word "Sid" leaves copies of itself behind: another Sid. */
+.echo {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+}
+
+.echo::before,
+.echo::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--accent);
+  opacity: 0;
+  animation: echo-out 1.3s var(--ease) 0.7s forwards;
+}
+
+.echo::after {
+  --o: 2;
+}
+
+.echo::before {
+  --o: 1;
+}
+
+@keyframes echo-out {
+  to {
+    transform: translate(calc(var(--o) * 0.075em), calc(var(--o) * 0.075em));
+    opacity: calc(0.85 / var(--o));
+  }
+}
+
+.dots i {
+  font-style: normal;
+  animation: dot-pulse 1.6s ease-in-out infinite;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes dot-pulse {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+/* Status dots that breathe */
+@keyframes breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 currentColor;
+    opacity: 1;
+  }
+  50% {
+    box-shadow: 0 0 0 5px transparent;
+    opacity: 0.7;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Less motion: nothing moves on its own, and everything is shown at once. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+  }
+
+  .js [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .marquee-track {
+    animation: none;
+  }
+
+  .marquee {
+    overflow-x: auto;
+  }
+}

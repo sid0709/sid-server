@@ -1,0 +1,139 @@
+/* Platform strip with the promise marquee, the closing call to action and the footer. */
+
+.strip {
+  padding: 36px 0 40px;
+  border-block: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg-elev), var(--bg));
+}
+
+.strip-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 48px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.platform-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 36px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.platform-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 0.98rem;
+}
+
+.platform-item svg {
+  color: var(--accent);
+}
+
+.platforms-caption {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* Closing call to action */
+
+.final-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 140px 0 120px;
+  text-align: center;
+  border-top: 1px solid var(--border);
+}
+
+.cta-glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -40%;
+  height: 90%;
+  z-index: -1;
+  background: radial-gradient(60% 60% at 50% 100%, var(--glow-cobalt), transparent 70%);
+  opacity: 0.75;
+}
+
+.final-cta h2 {
+  margin-bottom: 40px;
+  font-size: clamp(2.6rem, 7.4vw, 5.8rem);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+}
+
+.final-cta .hero-ctas {
+  justify-content: center;
+}
+
+.final-links {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  flex-wrap: wrap;
+  margin-top: 32px;
+  font-size: 0.94rem;
+  color: var(--text-muted);
+}
+
+.final-links a:hover {
+  color: var(--text);
+}
+
+/* Footer */
+
+footer {
+  padding: 28px 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--text-subtle);
+}
+
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.footer-brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.footer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.footer-status:hover {
+  color: var(--text);
+}
+
+.footer-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-subtle);
+}
+
+.footer-status[data-state="online"] i {
+  background: var(--ok);
+  color: var(--ok);
+  animation: breathe 2.2s ease-in-out infinite;
+}
