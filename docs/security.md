@@ -73,7 +73,7 @@ The server is not trusted with content. What it can still do, and what the clien
 | Refuse service, or lock accounts by guessing their email | Yes, within the limits of section 4. |
 | Hand out a bad client or a bad update | Out of scope here: the app's own signing and update checks apply. A malicious server operator who controls the download can do anything. |
 
-Send-tab through the push providers (when configured) tells Apple or Google that a device was woken at a time. The wake-up carries no content.
+Send-tab through the push providers (when configured) tells Apple or Google that a tab was sent to a device at a time. The push carries no content: its words are the app's own (`deploy.md` section 7).
 
 ## 7. The devices
 
@@ -95,7 +95,7 @@ Everything above assumes the devices are not compromised. A device that holds AK
 - Second factors (TOTP, passkeys) for sign-in. The password plus a device-held session is the whole of it.
 - Hiding sign-up's `email_taken`.
 - Moving the lock-out counters and rate limits to the database (they reset on restart; one service instance is assumed).
-- Push senders for APNs and FCM (the trait, configuration and call site exist; `deploy.md` says what an implementation needs).
+- A push sender for FCM (APNs sends; for FCM the trait, configuration and call site exist; `deploy.md` says what an implementation needs).
 - A cross-device check that a collection was not truncated: `GET /v1/sync` gives heads, and nothing signs them.
 
 ## 10. Where each property is tested

@@ -84,9 +84,19 @@ Off is fine for a private deployment. For a public one, `required` stops throwaw
 
 ## 7. Push notifications for send-tab
 
-Send-tab works without push: devices that have the browser open hear about a message at once (event stream), others find it at the next sync. Push wakes a device that is not running. The code has the interface (`PushProvider`), per-device push tokens (`PUT /v1/devices/{id}/push`), the call when a message arrives for a device that has no open stream, and the configuration above. **The senders for Apple and Google are stubs in this version** (they log a line without the token and send nothing): they need keys that belong to the operator, which are not in this repository.
+Send-tab works without push: devices that have the browser open hear about a message at once (event stream), others find it at the next sync. Push tells a device that is not running. The code has the interface (`PushProvider`), per-device push tokens (`PUT /v1/devices/{id}/push`, `DELETE` to take one back), the call when a message arrives for a device that has no open stream, and the configuration above.
 
-An implementation needs, for APNs: the `.p8` key, key id, team id and the app's bundle id as topic; an ES256 JWT (refreshed every 20 to 60 minutes) and HTTP/2 to `api.push.apple.com`; a background push (`apns-push-type: background`, `content-available: 1`) with **no content** in the payload. For FCM: a service account, an OAuth2 token for the HTTP v1 API, and a data message with no content. In both cases the app then asks the service for its inbox and opens the message itself, so Apple and Google learn only that a device was woken.
+**Apple (APNs) sends** (`crates/server/src/push/apns.rs`). Set all four `SID_APNS_*` settings:
+
+- `SID_APNS_KEY_FILE`: the `.p8` file of an APNs key (Apple Developer > Certificates, Identifiers & Profiles > Keys > +, with "Apple Push Notifications service (APNs)" checked; Apple lets it be downloaded once). One key serves every app of the team, in the sandbox and in production. It is a secret: keep it readable by the service only, outside the repository and the image (mount it). An App Store Connect API key is a different kind of key and does not work here.
+- `SID_APNS_KEY_ID`: the key's ten-character id; `SID_APNS_TEAM_ID`: the team that owns the key and the app.
+- `SID_APNS_TOPIC`: the iPhone app's bundle id.
+
+The key is read at start: a missing file or a key that is not a P-256 PKCS#8 PEM is logged (`APNs is configured but cannot start`) and push for Apple devices stays off; `GET /v1/info` lists `apns` only when the sender runs. Each wake-up is one HTTP/2 request to `api.push.apple.com` with an ES256 provider token (kept 40 minutes). A token that Apple answers `BadDeviceToken` there (a development build's) is tried once on `api.sandbox.push.apple.com` and goes there first afterwards. The log says `push wake-up sent` or why not (`Unregistered`, ...), never the token.
+
+What it sends: an alert whose words are the app's own, named by key (`title-loc-key: ios_push_title`, `loc-key: ios_push_body`: "Tab received", "A tab was sent to this device. Open it in Sid."), `content-available: 1`, `thread-id`, the collapse id `sid-inbox` (several tabs show as one notification) and `"sid": "inbox"`, kept by Apple for 24 hours. **No content of the message**: the app fetches its inbox and opens the tab itself, and when iOS wakes it in time it replaces the alert with one that names the page. Apple learns that a tab was sent to a device at a time, and nothing else.
+
+**Google (FCM) is still a stub** (it logs a line without the token and sends nothing). It needs a service account, an OAuth2 token for the HTTP v1 API, and a data message with no content.
 
 ## 8. Backups
 

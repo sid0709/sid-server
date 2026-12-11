@@ -54,7 +54,7 @@ impl std::fmt::Debug for SmtpConfig {
     }
 }
 
-/// Push notification providers that are configured (the senders are stubs; see `docs/deploy.md`).
+/// Push notification providers that are configured (APNs sends; FCM is still a stub; see `docs/deploy.md`).
 #[derive(Clone, Debug, Default)]
 pub struct PushConfig {
     pub apns_key_file: Option<PathBuf>,

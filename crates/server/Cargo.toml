@@ -23,9 +23,17 @@ smtp = ["dep:lettre"]
 argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
 axum = "0.8"
 base64.workspace = true
+bytes = "1"
 getrandom = "0.4"
+http-body-util = "0.1"
+# The APNs sender (src/push/apns.rs): HTTP/2 over rustls with ring and the bundled web PKI roots, as lettre already uses.
+hyper = { version = "1", features = ["client", "http2"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["http2", "ring", "tls12", "webpki-tokio"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http2", "tokio"] }
 lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "builder", "rustls", "ring", "webpki-roots"], optional = true }
+ring = "0.17"
 rusqlite = { version = "0.43", features = ["bundled"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.11"
