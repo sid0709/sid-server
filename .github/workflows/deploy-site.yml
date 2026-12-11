@@ -76,7 +76,7 @@ jobs:
 
       - name: Check the public page
         run: |
-          for i in 1 2 3 4 5; do
+          for _ in 1 2 3 4 5; do
             if curl -fsS https://browser.acornapply.com/ | grep -q '<title>Sid'; then exit 0; fi
             sleep 3
           done
