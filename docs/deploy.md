@@ -89,8 +89,8 @@ Send-tab works without push: devices that have the browser open hear about a mes
 **Apple (APNs) sends** (`crates/server/src/push/apns.rs`). Set all four `SID_APNS_*` settings:
 
 - `SID_APNS_KEY_FILE`: the `.p8` file of an APNs key (Apple Developer > Certificates, Identifiers & Profiles > Keys > +, with "Apple Push Notifications service (APNs)" checked; Apple lets it be downloaded once). One key serves every app of the team, in the sandbox and in production. It is a secret: keep it readable by the service only, outside the repository and the image (mount it). An App Store Connect API key is a different kind of key and does not work here.
-- `SID_APNS_KEY_ID`: the key's ten-character id; `SID_APNS_TEAM_ID`: the team that owns the key and the app.
-- `SID_APNS_TOPIC`: the iPhone app's bundle id.
+- `SID_APNS_KEY_ID`: the key's ten-character id; `SID_APNS_TEAM_ID`: the team that owns the key and the app (Sid's: `MKYG9C684S`).
+- `SID_APNS_TOPIC`: the iPhone app's bundle id (Sid's: `org.sid.browser`).
 
 The key is read at start: a missing file or a key that is not a P-256 PKCS#8 PEM is logged (`APNs is configured but cannot start`) and push for Apple devices stays off; `GET /v1/info` lists `apns` only when the sender runs. Each wake-up is one HTTP/2 request to `api.push.apple.com` with an ES256 provider token (kept 40 minutes). A token that Apple answers `BadDeviceToken` there (a development build's) is tried once on `api.sandbox.push.apple.com` and goes there first afterwards. The log says `push wake-up sent` or why not (`Unregistered`, ...), never the token.
 
