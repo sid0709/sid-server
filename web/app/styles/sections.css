@@ -76,6 +76,12 @@
   justify-content: center;
 }
 
+.final-note {
+  margin-top: 18px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
 .final-links {
   display: flex;
   justify-content: center;
