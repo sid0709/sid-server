@@ -19,10 +19,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install stable --profile minimal -c clippy
+      - run: rustup toolchain install stable --profile minimal
       - uses: Swatinem/rust-cache@v2
+      # Tests gate the deploy. Clippy runs in ci.yml: a newer stable toolchain can flag code of services that are not
+      # deployed here (sid-crash), and that must not stop the account service from shipping.
       - run: cargo test --workspace --locked
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   deploy:
     needs: test
