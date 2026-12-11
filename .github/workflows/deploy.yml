@@ -1,0 +1,60 @@
+name: Deploy
+
+# Every push to main is tested, built and installed on the VPS behind https://browser.acornapply.com.
+# The secrets live in the `production` environment, which only main may deploy to.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal -c clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-24.04            # the VPS runs Ubuntu 24.04, so the binary links the same glibc
+    environment:
+      name: production
+      url: https://browser.acornapply.com
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p sid-server
+
+      - name: Upload and install on the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ vars.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          # The key's forced command reads the binary from stdin and runs the installer (deploy/vps/).
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$VPS_USER@$VPS_HOST" < target/release/sid-server
+
+      - name: Check the public address
+        run: |
+          for i in 1 2 3 4 5; do
+            curl -fsS https://browser.acornapply.com/healthz && exit 0
+            sleep 3
+          done
+          exit 1

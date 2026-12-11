@@ -1,0 +1,9 @@
+#!/bin/bash
+# Forced command of the deploy key (see bootstrap.sh): reads the new sid-server binary from stdin, then hands it to the
+# installer. The key can do nothing else.
+set -euo pipefail
+incoming=/home/sid-deploy/incoming
+umask 077
+cat > "$incoming/sid-server.part"
+mv -f "$incoming/sid-server.part" "$incoming/sid-server"
+exec sudo -n /usr/local/sbin/sid-deploy-install

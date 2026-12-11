@@ -1,0 +1,52 @@
+#!/bin/bash
+# Runs as root through sudo (the only command `sid-deploy` may run). Installs the uploaded binary, restarts the
+# service and rolls back when it does not come up healthy.
+set -euo pipefail
+
+src=/home/sid-deploy/incoming/sid-server
+bin=/usr/local/bin/sid-server
+env_file=/etc/sid-server.env
+domain=browser.acornapply.com
+
+[ -f "$src" ] || { echo "no uploaded binary" >&2; exit 1; }
+[ "$(head -c 4 "$src" | od -An -c | tr -d ' ')" = '177ELF' ] || { echo "not an ELF binary" >&2; exit 1; }
+
+# Copy first (the uploader cannot swap the file under us), and try it as the service user, never as root.
+install -o root -g root -m 0755 "$src" "$bin.new"
+rm -f "$src"
+runuser -u sid -- "$bin.new" version
+
+# First install: the token seed is made here and never leaves this machine.
+if [ ! -f "$env_file" ]; then
+    umask 077
+    keys=$(runuser -u sid -- "$bin.new" keygen 2>/dev/null)
+    {
+        echo "SID_PUBLIC_URL=https://$domain"
+        echo "SID_REGISTRATION=open"
+        echo "SID_INVITE_CODE=$(head -c 24 /dev/urandom | base64 | tr -d '/+=\n' | head -c 24)"
+        echo "SID_EMAIL_VERIFICATION=off"
+        echo "$keys"
+    } > "$env_file"
+    chown root:root "$env_file"
+    chmod 600 "$env_file"
+fi
+
+[ -f "$bin" ] && cp -p "$bin" "$bin.prev"
+mv -f "$bin.new" "$bin"
+systemctl restart sid-server
+
+for _ in $(seq 1 30); do
+    if curl -fsS --max-time 2 http://127.0.0.1:8787/healthz >/dev/null 2>&1; then
+        echo "sid-server is healthy: $(runuser -u sid -- "$bin" version)"
+        exit 0
+    fi
+    sleep 1
+done
+
+echo "sid-server did not come up; rolling back" >&2
+journalctl -u sid-server -n 20 --no-pager >&2 || true
+if [ -f "$bin.prev" ]; then
+    mv -f "$bin.prev" "$bin"
+    systemctl restart sid-server || true
+fi
+exit 1
