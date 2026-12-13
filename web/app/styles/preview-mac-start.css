@@ -1,0 +1,271 @@
+/*
+  The Mac preview's start page (viewport/start_page.rs and its StartPalette): the near-black ground with a vignette, the
+  masthead, the mark, the search pill, "Ask the agent" and the shortcuts. The start color is COLORS[1], 0x5685fb.
+*/
+
+.pm-start {
+  --start-ground: #f4f6fb;
+  --start-ink: #18203a;
+  --start-muted: #4a566f;
+  --start-line: rgba(24, 32, 58, 0.14);
+  --start-glass: rgba(255, 255, 255, 0.72);
+  --start-focus: rgba(255, 255, 255, 0.96);
+  --start-orb: rgba(24, 32, 58, 0.04);
+  --start-hover: rgba(24, 32, 58, 0.05);
+  --start-shadow: rgba(40, 56, 100, 0.14);
+  --start-vignette: 0.24;
+
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 24px 36px;
+  background: var(--start-ground);
+  color: var(--start-ink);
+}
+
+.pm-start[data-dark] {
+  --start-ground: #030307;
+  --start-ink: #eaf0ff;
+  --start-muted: #b3bdd3;
+  --start-line: rgba(255, 255, 255, 0.13);
+  --start-glass: rgba(255, 255, 255, 0.055);
+  --start-focus: rgba(255, 255, 255, 0.075);
+  --start-orb: rgba(255, 255, 255, 0.05);
+  --start-hover: rgba(255, 255, 255, 0.05);
+  --start-shadow: rgba(0, 0, 0, 0.45);
+  --start-vignette: 1;
+}
+
+.pm-start button {
+  color: inherit;
+}
+
+/* vignette.svg: transparent to 60 %, then black at .45 to the edge, centered a little above the middle. */
+.pm-start-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--start-vignette);
+  background: radial-gradient(120% 100% at 45% 40%, transparent 60%, rgba(0, 0, 0, 0.45) 100%);
+}
+
+.pm-masthead {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pm-greeting {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  line-height: 43px;
+}
+
+.pm-clock {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.pm-time {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  font-weight: 300;
+}
+
+.pm-time small,
+.pm-date {
+  font-size: 12.5px;
+  color: var(--start-muted);
+}
+
+.pm-time small {
+  padding-bottom: 3px;
+}
+
+.pm-date {
+  font-weight: 520;
+}
+
+.pm-mark {
+  position: relative;
+  flex: none;
+  margin: 42px 0 46px;
+}
+
+/* The Quick motion: the mark grows from 55 % and fades in over 280 ms while its glow fades in (1 − (1 − t)⁴). */
+.pm-mark > svg:last-of-type {
+  animation: pm-mark-in 0.28s cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+.pm-mark > svg:first-of-type {
+  opacity: 0.42;
+  animation: pm-glow-in 0.28s cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+.pm-mark-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+@keyframes pm-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+
+@keyframes pm-glow-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.pm-start-search {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  height: 56px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--start-line);
+  background: var(--start-glass);
+  box-shadow: 0 18px 50px var(--start-shadow);
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.pm-start-search[data-focused] {
+  border-color: rgba(86, 133, 251, 0.55);
+  background: var(--start-focus);
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.53), 0 0 12px rgba(86, 133, 251, 0.27);
+}
+
+.pm-start-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  padding: 0;
+  background: none;
+  color: var(--start-ink);
+  font: inherit;
+}
+
+.pm-start-search input::placeholder {
+  color: var(--start-muted);
+  opacity: 0.8;
+}
+
+.pm-start-ask {
+  margin-top: 14px !important;
+  height: 40px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px !important;
+  border-radius: 999px;
+  border: 1px solid rgba(86, 133, 251, 0.33) !important;
+  background: var(--start-glass) !important;
+  font-size: 14px;
+}
+
+.pm-start-ask:hover,
+.pm-customize:hover {
+  background: var(--start-hover) !important;
+}
+
+.pm-dials {
+  width: 100%;
+  max-width: 820px;
+  margin-top: 38px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 6px;
+}
+
+.pm-dial {
+  width: 96px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 0 8px !important;
+  border-radius: 16px;
+}
+
+.pm-dial:hover {
+  background: var(--start-hover) !important;
+}
+
+.pm-orb {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--start-line);
+  background: linear-gradient(180deg, rgba(86, 133, 251, 0.19) 0%, var(--start-orb) 72%);
+  transition: box-shadow 0.2s ease;
+}
+
+.pm-dial:hover .pm-orb {
+  box-shadow: 0 0 24px rgba(86, 133, 251, 0.35);
+}
+
+.pm-dial-title {
+  max-width: 88px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 520;
+  opacity: 0.86;
+}
+
+.pm-customize {
+  position: absolute !important;
+  right: 16px;
+  bottom: 16px;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--start-line) !important;
+  background: var(--start-glass) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-mark > svg {
+    animation: none;
+  }
+}

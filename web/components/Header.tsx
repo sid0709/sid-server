@@ -6,6 +6,7 @@ import Brand from "./Brand";
 import ThemeButton from "./ThemeButton";
 
 const links = [
+  ["#preview", "Try it"],
   ["#features", "Features"],
   ["#agent", "Agent"],
   ["#sync", "Sync"],

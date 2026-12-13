@@ -25,6 +25,7 @@ VPS (see `docs/deploy-vps.md`). Nothing here needs a database.
 | `components/hero/` | the hero and its scripted agent demo |
 | `components/sections/` | one file per page section |
 | `components/legal/` | the frame the policy pages share (header, list of parts, footer) |
+| `components/preview/` | the live previews of Sid for Mac (`mac/`) and iPhone (`phone/`) in the "Try it" section, their sample pages and written answers (`demo.ts`) |
 | `lib/` | small helpers: theme, reduced motion, the `/v1/info` hook, CSS variable helper |
 
 Server components must not import `lib/motion.ts` (a client hook); `lib/css.ts` is the pure helper both sides use.
@@ -37,3 +38,14 @@ services each feature contacts). When one of those changes, in this repository o
 date in the same pull request.
 
 Code files stay at or under 500 lines (`AGENTS.md`).
+
+## Live previews
+
+`components/sections/Preview.tsx` shows Sid for Mac (a 1280 × 800 window) and Sid for iPhone (an iPhone 17 Pro, 402 × 874
+pt) as the apps draw them: sizes, colors and copy are taken from `sid/crates/desktop` (GPUI) and `sid/apps/ios` (SwiftUI),
+and each component names the files it follows. Everything answers clicks, but the previews load nothing: they browse
+sample pages on `.example` hosts, and Sid's answers are written out in `demo.ts`.
+
+The icons, the Sid mark and the site logos come straight from the Sid repository. After the apps' icons change, run
+`node scripts/preview-assets.mjs` (with `../sid` beside this repository) and commit what it writes to
+`components/preview/data/` and `public/preview/`. When the apps' layout changes, change the matching preview component.

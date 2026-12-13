@@ -1,0 +1,353 @@
+/*
+  The iPhone of the live preview: an iPhone 17 Pro screen (402 × 874 pt, 62 pt above and 34 pt below kept clear) with
+  Sid for iPhone at its defaults on iOS 26: the address at the bottom, Sid's button beside it and the toolbar on Liquid
+  Glass (apps/ios/SID/UI: Browser/PhoneBars.swift, PhoneChrome.swift, AddressBar.swift, Tabs/NewTabPage.swift). Colors
+  are SidPalette's night and light sets (Design/SidDesign.swift); pt are px here.
+*/
+
+.pp {
+  --brand: #5584fb;
+  --accent: #8fadff;
+  --ink: #e9edf5;
+  --muted: #9aa6ba;
+  --paper: #121722;
+  --bg: #0b0f16;
+  --wash: #1a202d;
+  --line: rgba(255, 255, 255, 0.1);
+  --chrome: rgba(16, 21, 31, 0.82);
+  --pill: rgba(255, 255, 255, 0.09);
+  --sheet: #171d2a;
+  --card: #1b2230;
+  --scrim: rgba(0, 0, 0, 0.58);
+  --on-accent: #0b1226;
+  --glass: rgba(30, 36, 48, 0.42);
+  --glass-edge: rgba(255, 255, 255, 0.16);
+
+  position: relative;
+  width: 426px;
+  height: 898px;
+  padding: 12px;
+  border-radius: 68px;
+  background: linear-gradient(145deg, #5b5f66, #2a2d32 30%, #4a4e55 60%, #1f2226);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.18), 0 40px 90px rgba(0, 0, 0, 0.5);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  text-align: left;
+  letter-spacing: normal;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.pp[data-light] {
+  --accent: #2750d6;
+  --ink: #0e1624;
+  --muted: #586478;
+  --paper: #ffffff;
+  --bg: #eef1f7;
+  --wash: #f1f4f9;
+  --line: rgba(14, 22, 36, 0.1);
+  --chrome: rgba(250, 251, 254, 0.84);
+  --pill: rgba(14, 22, 36, 0.065);
+  --sheet: #ffffff;
+  --card: #ffffff;
+  --scrim: rgba(8, 14, 26, 0.44);
+  --on-accent: #ffffff;
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35), 0 40px 90px rgba(20, 30, 60, 0.3);
+}
+
+.pp button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pp-screen {
+  position: relative;
+  width: 402px;
+  height: 874px;
+  overflow: hidden;
+  border-radius: 56px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* The status bar and the Dynamic Island over everything, as the system draws them. */
+
+.pp-status {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 54px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 30px 0 52px;
+  pointer-events: none;
+  color: var(--status, var(--ink));
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.pp-status-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pp-island {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 126px;
+  height: 37px;
+  margin-left: -63px;
+  z-index: 21;
+  border-radius: 20px;
+  background: #000;
+}
+
+.pp-home {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 144px;
+  height: 5px;
+  margin-left: -72px;
+  z-index: 21;
+  border-radius: 3px;
+  background: var(--ink);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+/* Liquid Glass, as near as a page can draw it: a blur of what is behind, a pale edge and a soft lift. */
+
+.pp-glass {
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(1.7);
+  -webkit-backdrop-filter: blur(16px) saturate(1.7);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 0.5px var(--glass-edge), 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+
+/* The page between the bars. */
+
+.pp-page {
+  position: absolute;
+  inset: 0;
+}
+
+.pp-page .pg {
+  padding-top: 54px;
+  padding-bottom: 158px;
+}
+
+.pp-page .pg[data-site="elsewhere"] {
+  padding-top: 70px;
+}
+
+.pp-progress {
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--brand);
+  transform-origin: left;
+  animation: pp-load 0.65s ease-out both;
+}
+
+@keyframes pp-load {
+  from {
+    transform: scaleX(0.1);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* The bars at the foot: the row with the address pill and Sid's button, then the toolbar on its capsule. */
+
+.pp-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 34px;
+  z-index: 10;
+  transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.pp-pill {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.pp-pill-end {
+  width: 46px;
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pp-host {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px !important;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15.5px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+
+.pp-host[data-empty] {
+  font-weight: 450;
+  color: var(--muted);
+}
+
+.pp-sid {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s ease;
+}
+
+.pp-sid:active,
+.pp-tool:active {
+  transform: scale(0.92);
+}
+
+.pp-sid[data-open] {
+  background-color: rgba(85, 132, 251, 0.35);
+}
+
+.pp-edit {
+  height: 50px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 16px;
+  border-radius: 999px;
+}
+
+.pp-edit input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.pp-edit input::placeholder {
+  color: var(--muted);
+}
+
+.pp-cancel {
+  height: 44px;
+  padding: 0 8px !important;
+  color: var(--accent) !important;
+  font-size: 14px !important;
+  font-weight: 650;
+}
+
+.pp-suggest {
+  margin: 0 12px 4px;
+  padding: 6px;
+  border-radius: 22px;
+}
+
+.pp-suggest button {
+  width: 100%;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px !important;
+  border-radius: 16px;
+  text-align: left;
+  font-size: 15px;
+}
+
+.pp-suggest button:active {
+  background: var(--pill);
+}
+
+.pp-suggest span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pp-toolbar {
+  display: flex;
+  margin: 2px 12px 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+}
+
+.pp-tool {
+  flex: 1;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+}
+
+.pp-tool[data-dimmed] {
+  opacity: 0.32;
+}
+
+.pp-tabbox {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}

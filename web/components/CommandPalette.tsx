@@ -26,6 +26,7 @@ function visit(path: string) {
 }
 
 const items: Item[] = [
+  { id: "preview", group: "Go to", label: "Try Sid in this page", hint: "#preview", keywords: "demo preview mac iphone live try", run: go("#preview") },
   { id: "agent", group: "Go to", label: "Meet the agent", hint: "#agent", keywords: "cmd k ai tasks forms", run: go("#agent") },
   { id: "make", group: "Go to", label: "Make it yours", hint: "#make-it-yours", keywords: "vault memory skills mcp profiles", run: go("#make-it-yours") },
   { id: "sync", group: "Go to", label: "Sync between your devices", hint: "#sync", keywords: "iphone mac encrypted send tab account", run: go("#sync") },

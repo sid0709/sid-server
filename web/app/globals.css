@@ -14,4 +14,12 @@
 @import "./styles/devices.css";
 @import "./styles/palette.css";
 @import "./styles/legal.css";
+@import "./styles/preview-mac.css";
+@import "./styles/preview-mac-address.css";
+@import "./styles/preview-mac-start.css";
+@import "./styles/preview-mac-panel.css";
+@import "./styles/preview-pages.css";
+@import "./styles/preview-phone.css";
+@import "./styles/preview-phone-pages.css";
+@import "./styles/preview.css";
 @import "./styles/responsive.css";
