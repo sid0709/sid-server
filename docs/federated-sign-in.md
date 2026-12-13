@@ -1,0 +1,203 @@
+# Sign in with Google (and later Microsoft), end-to-end encrypted
+
+Status: design, 13 December 2026. Nothing here is built yet. When it is, `protocol.md` and `security.md` change first, as they say of themselves, and this file becomes the record of why.
+
+The owner's decision of 13 December: people should be able to create and use a Sid account by signing in with Google, without choosing a password, **and the content they sync must stay end-to-end encrypted**. Microsoft accounts (Outlook.com, Microsoft 365) come after Google on the same design.
+
+Contents: 1 The idea, 2 Words, 3 What each party can and cannot do, 4 Flows, 5 Wire changes, 6 Server changes, 7 Client changes, 8 Provider setup, 9 Moving existing accounts, 10 Phases and tests, 11 Decisions taken and still open.
+
+## 1. The idea
+
+Signing in and holding the keys are separated.
+
+- **Who you are** is proved by an identity provider (Google, later Microsoft) with OpenID Connect. The server learns the provider's stable id for the person and their email address. That is enough to find the account, manage it and sign a device in.
+- **The account key (AK)**, which encrypts everything (protocol 3.3), never comes from the provider and never reaches the server in the clear. It is made on the first device and lives in that device's keychain. A new device gets it **from a device that already has it**: the old device seals AK to the new device's public key after the person approves the sign-in on the old device and compares a short code shown on both. With no old device at hand, the **recovery key** shown at sign-up unlocks it, as it does today.
+
+This is the shape of iCloud Keychain, WhatsApp's encrypted backups and 1Password's device approval. A provider that is fooled or compromised can sign someone into the account, but that someone gets no keys: there is nothing on the server they can read.
+
+The password flow of `protocol.md` stays. A password becomes one way among others to unlock AK on a new device (section 4.8).
+
+## 2. Words
+
+| Word | Meaning |
+|---|---|
+| provider | An OpenID Connect identity provider: `google`, later `microsoft`. |
+| identity | One person at one provider: the pair `(iss, sub)` from a verified ID token. Never the email. |
+| ID token | The provider's signed JWT naming the identity, for one of Sid's client ids. |
+| AK, RK | The account key and the recovery key, as in `protocol.md` 1 and 3.3. |
+| enrolled device | A device that holds AK. Only enrolled devices get the `sync` and `inbox` scopes. |
+| pending device | A device signed in through a provider that does not hold AK yet. It may ask to join. |
+| join request | A pending device's request for AK, with its public key, shown to the enrolled devices. |
+| grant | An enrolled device's answer to a join request: AK sealed to the pending device's key. |
+| match code | Six digits both devices show for a join request, which the person compares. |
+| keyless account | An account made on the website: it has identities but no AK yet. Its first app device makes AK. |
+
+## 3. What each party can and cannot do
+
+| Party | Can | Cannot |
+|---|---|---|
+| The server, honest | Find the account from an identity, sign devices in, pass join requests and grants along, count and limit. | Read AK, RK, records, tabs sent, or a grant. |
+| The server, hostile | Refuse service; delete the account's data; hold back a grant; sign an attacker's device in as pending. | Make a pending device enrolled without a grant from an enrolled device or the recovery key; read a grant; **swap the pending device's key without the codes differing** (4.3). |
+| The provider, or someone holding the person's Google account | Sign a device in as pending, and see or manage the account on the website (list and remove devices, delete the account). | Get AK: a join still needs the person's approval on an enrolled device, or the recovery key. |
+| Someone who steals the database | What `security.md` 3 lists, plus each account's identities (provider, subject, email). | Anything more: no AK, RK or password material is there for a provider account. |
+| The website's code (served by the server) | Sign in with Google and manage the account. | Learn AK: the website never holds or asks for keys under this design, which is stronger than the password sign-up page of 13 December (4.7). |
+| A stolen, unlocked, enrolled device | Everything the person can, until it is removed (as today). | Keep reading new data after removal **only if AK is rotated** (section 11, later). |
+
+The one new risk worth naming: whoever controls the person's Google account can **delete** the Sid account from the website. Deletion therefore asks for a fresh provider sign-in (`max_age` of five minutes) and, when the account has an enrolled device, a confirmation on it (section 4.6).
+
+## 4. Flows
+
+### 4.1 Signing in with a provider
+
+1. The client gets an ID token.
+   - **Mac app**: the system browser, OAuth 2.0 authorization code with PKCE (RFC 7636) and a loopback redirect `http://127.0.0.1:<port>/` (RFC 8252), with Google's "Desktop app" client. The scopes are `openid email profile`. The app exchanges the code for tokens and keeps only the ID token. Google requires the desktop client's secret in that exchange; it is not secret in an installed app, and it is built in like `SID_GOOGLE_CLIENT_ID` is today (`sid/docs/google-client.md`).
+   - **iPhone app**: `ASWebAuthenticationSession`, the same flow with Google's "iOS" client (no secret), redirect `com.googleusercontent.apps.<client id>:/oauth2redirect`.
+   - **Website**: Google Identity Services' "Sign in with Google" button returns an ID token to the page. Only the JavaScript origin `https://browser.acornapply.com` is registered; there is no redirect and no secret.
+2. Before it starts, the client asks the server for a nonce (`POST /v1/auth/nonce`, section 5) and passes it to the provider, which copies it into the ID token. This stops an ID token taken from elsewhere being replayed here.
+3. The client sends the ID token to the server (`POST /v1/auth/provider`). The server checks it (section 6.2) and answers one of:
+   - `account`: the identity belongs to an account. A device that is already enrolled with this id and public key gets its full session back. Any other device is **pending**: its session has the scopes `account` and `join` only.
+   - `none`: no account has this identity. The client offers to create one (4.2). The answer says so only to the holder of a valid ID token for that identity, so it does not tell anyone else whether an address has an account.
+
+### 4.2 Creating an account with a provider (in the app)
+
+1. After `none`, the device makes AK and RK (32 random bytes each), the recovery wrap of AK as in protocol 3.3, its own X25519 key pair and its key proof (protocol 3.6). It shows RK once and asks the person to keep it, as sign-up does today.
+2. `POST /v1/accounts` with an `identity` (the ID token and nonce) in place of `email`, `auth_key`, `kdf` and `wrapped_ak` (section 5). The account's email is the provider's verified email; it is for showing and for mail, never for finding the account.
+3. The server stores the account, the identity, the recovery wrap and its verifier, and an **AK check** (`ak_check = HMAC-SHA256(HKDF(AK, info = "sid ak check v1", 32), "sid-ak-check-v1" || 0x00 || account_id)`), which lets a device that is handed a key tell whether it is the account's (4.3). The device is enrolled and gets a full session.
+4. The device keeps AK in its keychain, readable only on this device (macOS Keychain and iOS Keychain, "this device only", not synced to iCloud). Signing out deletes it there.
+
+### 4.3 Adding a device: join requests and grants
+
+1. A pending device posts `POST /v1/join` with its public key. There is at most one open request per device; it lives 10 minutes.
+2. The server tells the enrolled devices: a `join` event on their event streams (protocol 9) and, for a device that has a push token and no stream, a push with no content, like send-tab (protocol 8).
+3. Both devices show the **match code**: `code = u32be(SHA-256("sid-join-v1" || 0x00 || account_id || request_id || pending_public_key)[..4]) mod 1 000 000`, as six digits. The enrolled device also shows the pending device's name and platform and when it asked.
+4. The person compares the codes and approves on the enrolled device; the device asks for Touch ID, Face ID or the device password first. A hostile server that swapped the pending device's key for its own would change the code the enrolled device shows, so the codes would differ; the approval sheet says plainly to deny if they do.
+5. The enrolled device posts the grant, `POST /v1/join/{id}/grant`:
+   - `sealed`: AK sealed to the pending device's public key with the construction of protocol 3.6, `info = "sid join v1"` and `aad = "sid-join-v1" || 0x00 || pending_device_id || request_id`;
+   - `key_proof`: the pending device's key proof, which the enrolled device can make because it holds AK.
+6. The pending device receives the grant (an event, or by asking `GET /v1/join/{id}`), opens it, checks AK against `ak_check`, checks the key proof, and keeps AK in its keychain. The server marks the device enrolled and the next refresh gives it the full scopes.
+7. Denying, or letting the request expire, leaves the device pending. Five denied or expired requests in a day stop requests for that account for a day, so a stolen Google account cannot be used to nag the person into approving.
+
+### 4.4 Unlocking with the recovery key
+
+A pending device with no enrolled device at hand asks for RK, derives `recovery_auth`, and calls `POST /v1/recovery/enroll`. The server checks `recovery_auth` (same verifier and same lockout as login, protocol 3.2 and 4.3) and answers `recovery_wrapped_ak`. The device unwraps AK, checks `ak_check`, sets its key proof and is enrolled. The client then offers a new recovery key (protocol 4.5) because the old one was typed on this device.
+
+Unlike password recovery today, this removes no other device: nothing about the sign-in changed.
+
+### 4.5 Losing every device and the recovery key
+
+Nobody can recover the data, the operator included: that is what end-to-end encryption means. The account itself is not lost. A pending device may **start over**: `POST /v1/account/reset-keys` makes a new AK and RK on the device, and the server deletes every record, inbox message and other device before storing the new recovery wrap and `ak_check`. The person confirms this in the app, with a sentence that says the synced data will be gone, and with a fresh provider sign-in.
+
+### 4.6 Managing the account on the website
+
+- "Sign in with Google" signs the website in as a pending device of platform `web` that never asks to join. Its session has the `account` scope only, lives in the tab (`sessionStorage`) and goes when the tab closes, as the password website session does today.
+- It lists devices, removes devices, and links or unlinks providers (4.7).
+- Deleting the account needs a provider sign-in no older than five minutes (`auth_time` in the ID token). When the account has an enrolled device that has been seen in the last 30 days, the server also asks that device to confirm (an event like a join request). Without such a device, a waiting time of 72 hours applies, during which the person can cancel from any device. This is the one action a stolen Google account could otherwise do at once.
+
+### 4.7 Website sign-up, and linking providers
+
+- **Website sign-up** makes a **keyless account**: `POST /v1/accounts` with an `identity` and no key material. The page says what comes next: open Sid on the Mac or iPhone and sign in with Google. The first app device that signs in to a keyless account makes AK and RK and enrolls itself (4.2, steps 1 and 3, through `POST /v1/account/keys`). Until then there is nothing to sync and nothing to protect.
+- This replaces the password sign-up page of 13 December, which runs key code sent by the server. That page can stay for people who want a password, behind "Use email and password instead"; section 11 asks.
+- **Linking** a second provider (for example Microsoft after Google) is done while signed in, with a fresh ID token from the new provider: `POST /v1/account/identities`. **Accounts are never linked by matching email addresses.** An email claim is not proof of owning a mailbox at every provider (Microsoft's `email` claim can be set by a tenant administrator), and linking by email would let one provider's account take over another's.
+- An account keeps at least one way to sign in: unlinking the last provider of an account that has no password is refused.
+
+### 4.8 Accounts with a password
+
+Nothing changes for them. In addition:
+
+- They can link Google, then sign in with either.
+- A device signed in through Google that is pending can also unlock with the password: the client asks for it, runs prelogin and the derivation of protocol 3.1, and calls `POST /v1/sessions` as today, which returns `wrapped_ak`. So for these accounts the password is one more unlock method, beside a join and the recovery key.
+- A provider account can add a password later (`POST /v1/account/password` with no old `auth_key` but a fresh ID token), for people who want to sign in somewhere a browser sign-in is awkward.
+
+## 5. Wire changes
+
+All are additions to `/v1` (protocol 2): new endpoints, new fields, one new scope.
+
+| Call | Meaning |
+|---|---|
+| `POST /v1/auth/nonce` | `{"nonce": "b64u(32)", "expires_at"}`. A nonce works once, for five minutes. |
+| `POST /v1/auth/provider` | `{"provider": "google", "id_token", "nonce", "device": {"id", "name", "platform", "public_key"}}`. Answer `{"status": "account", "account_id", "device_id", "enrolled": bool, "session"}` or `{"status": "none"}`. |
+| `POST /v1/accounts` | As today, or with `"identity": {"provider", "id_token", "nonce"}` and no `email`, `auth_key`, `kdf`, `wrapped_ak`. With `recovery`, `ak_check` and a device with `key_proof`, the device is enrolled; without them the account is keyless. |
+| `POST /v1/account/keys` (scope `account`) | The first keys of a keyless account: `{"recovery": {"auth", "wrapped_ak"}, "ak_check", "key_proof"}`. `409` if the account has keys. |
+| `POST /v1/join` (scope `join`) | Opens a join request. `{"id", "expires_at"}`. |
+| `GET /v1/join/{id}` | The request's state: `open`, `granted` with `sealed` and `key_proof`, `denied`, `expired`. |
+| `GET /v1/join` (scope `sync`) | Open requests, for enrolled devices. |
+| `POST /v1/join/{id}/grant`, `POST /v1/join/{id}/deny` (scope `sync`) | An enrolled device answers. |
+| `POST /v1/recovery/enroll` (scope `join`) | `{"recovery_auth"}` gives `{"wrapped_ak"}` (4.4). |
+| `POST /v1/account/reset-keys` (scope `join`, fresh identity) | 4.5. |
+| `POST /v1/account/identities`, `DELETE /v1/account/identities/{id}` (scope `account`) | Link and unlink (4.7). `GET /v1/account` lists `identities: [{"id", "provider", "email", "created_at"}]`. |
+
+The `join` scope allows only the join, recovery-enroll and reset calls and `GET /v1/account`. A pending device's access token carries `account` and `join`; `sync`, `inbox`, `alias` and `relay` need an enrolled device. A new event `join` (`{"id"}`) goes to enrolled devices; `join-answer` (`{"id"}`) goes to the pending device. Neither carries content.
+
+## 6. Server changes
+
+### 6.1 Storage
+
+- `identities`: `id`, `account_id`, `provider`, `issuer`, `subject`, `email`, `created_at`; unique on `(issuer, subject)`.
+- `accounts`: `email` stays the address shown; `auth_verifier`, `kdf` and `wrapped_ak` become optional (absent for provider accounts without a password); new `ak_check` (optional while keyless).
+- `devices`: new `enrolled` (true for every device of today).
+- `join_requests`: `id`, `account_id`, `device_id`, `public_key`, `state`, `sealed`, `key_proof`, `created_at`, `expires_at`; deleted a day after they close.
+- Nonces live in memory only.
+
+### 6.2 Checking an ID token
+
+- Signature: RS256 against the provider's published keys (Google `https://www.googleapis.com/oauth2/v3/certs`, Microsoft `https://login.microsoftonline.com/common/discovery/v2.0/keys`), fetched over TLS and cached for the time their `Cache-Control` allows, refetched once when a token names an unknown `kid`. Verification uses RustCrypto's `rsa` and `sha2` crates, in keeping with protocol 1 ("only audited RustCrypto crates do cryptography"). The `rsa` crate's known timing advisory (RUSTSEC-2023-0071) concerns operations with a private key; the server only verifies public signatures.
+- Claims: `iss` is the provider's (`https://accounts.google.com` or `accounts.google.com`; for Microsoft the issuer template of the token's tenant), `aud` is one of Sid's client ids for that provider (`SID_OIDC_GOOGLE_CLIENT_IDS`, a list: web, iOS and desktop), `exp` is in the future and `iat` no more than 10 minutes old (with 60 seconds of clock leeway), `nonce` is one the server issued and has not seen used. For Google, `email_verified` must be true for the email to be stored; the identity itself does not depend on the email.
+- Microsoft: the subject is `oid` within `tid` (stable across Sid's clients when all of them are one app registration); `email` is stored only for showing, never trusted for linking (4.7).
+
+### 6.3 Configuration
+
+`SID_OIDC_GOOGLE_CLIENT_IDS` (comma-separated), later `SID_OIDC_MICROSOFT_CLIENT_ID`. With none set, the provider endpoints answer `404` and `/v1/info` lists no providers, so a server without them behaves as today. `/v1/info` gains `"providers": ["google"]`, which the apps and the website read to show the buttons. The server needs **no client secret**: it only checks ID tokens.
+
+### 6.4 Limits
+
+Nonces: 20 a minute per address. Provider sign-ins: 10 a minute per address and per identity. Join requests: one open per device, ten a day per account, and the stop of 4.3 step 7. Recovery enroll: the login lockout of protocol 4.3.
+
+## 7. Client changes
+
+- **`account` crate** (Sid repository): `Account::sign_in_with_provider`, `create_with_provider`, `finish_keyless`, `request_join`, `answer_join` (grant or deny), `enroll_with_recovery`, `reset_keys`, `link_provider`, `unlink_provider`; a `KeyStore` trait that the apps implement with their keychains, so AK is kept by the platform and not in Sid's files; the match code function and its tests. The OAuth part (PKCE, loopback, exchange) lives in each app, not in the crate.
+- **Mac app**: Settings > Sid Account shows "Continue with Google" first, "Use email and password" under it. A pending device shows "Approve on your other device", with its match code, and "Use recovery key instead". An enrolled device that receives a join request shows a sheet over the front window with the device's name, its platform, the match code, Approve (Touch ID) and Deny.
+- **iPhone app**: the same, with `ASWebAuthenticationSession`; a join request arrives as a notification that opens the approval sheet.
+- **Website**: the Google button on `/account/` for sign-in and for keyless sign-up, the management page as now, and the deletion rules of 4.6. The page's CSP (`deploy/vps/nginx-browser-routes.conf`) gains Google's sign-in origins: `script-src https://accounts.google.com/gsi/client`, `frame-src https://accounts.google.com/gsi/`, `connect-src https://accounts.google.com/gsi/`, `style-src https://accounts.google.com/gsi/style`. Changing the CSP needs the owner's `sudo` on the VPS, as before.
+
+## 8. Provider setup
+
+### 8.1 Google (one Google Cloud project, three clients)
+
+| Client type | For | Values |
+|---|---|---|
+| Web application | The website | Authorized JavaScript origin `https://browser.acornapply.com`; no redirect URI. **Made on 13 December** (client id ending `...hbd8o3ksk9p4phqt62p75osq4pmg5ovk.apps.googleusercontent.com`; its file is in sid-server's `secrets/`, which git ignores). |
+| iOS | The iPhone app | Bundle id `org.sid.browser`. |
+| Desktop app | The Mac app | A new client, separate from the Gmail and Calendar one (`sid/docs/google-client.md`). |
+
+The OAuth consent screen: app name Sid, support email `sid@acornapply.com`, home page `https://browser.acornapply.com`, privacy policy `https://browser.acornapply.com/privacy/`, terms `https://browser.acornapply.com/terms/`, authorized domain `acornapply.com`, scopes `openid`, `email`, `profile` only. These are not sensitive scopes, so publishing the app needs Google's brand check and no security assessment (unlike the Gmail scope of the other client).
+
+Only client ids go into Sid's configuration and the server's; the web client's secret is not used anywhere. The desktop client's secret goes into the release runner's `.env` and is built into the Mac app (7, and 4.1).
+
+### 8.2 Microsoft (later)
+
+One app registration in Microsoft Entra: supported accounts "any organizational directory and personal Microsoft accounts"; platforms "Single-page application" (`https://browser.acornapply.com`), "Mobile and desktop" (`msauth.org.sid.browser://auth` for iOS, `http://localhost` for the Mac's loopback); no client secret; the optional ID token claim `email`. The website uses the authorization code flow with PKCE as a single-page application.
+
+## 9. Moving existing accounts
+
+None has to move. Every account and device of today keeps working: every existing device is enrolled, every existing account has a password. Linking Google is offered in Settings > Sid Account and on the website. The database migration only adds tables and columns, with defaults that describe today's accounts.
+
+## 10. Phases and tests
+
+1. **Server and crate**: storage, ID token checks against a test provider whose keys the tests make, provider sign-in, keyless accounts, join requests and grants, recovery enroll, reset, linking, the `join` scope. Interop tests in `interop/` beside `story.rs`: create with a provider and sync; second device joins and reads the first device's bookmarks; a server that swaps the joining key makes the codes differ; a pending device cannot sync; recovery enroll; a keyless account finished by the first app device; delete with a stale sign-in is refused.
+2. **Mac app**: Settings > Sid Account, the PKCE loopback flow (unit tests for the redirect parser and PKCE values), the approval sheet, the keychain store.
+3. **Website**: the Google button, keyless sign-up, management with the deletion rules, the CSP change.
+4. **iPhone app**: `ASWebAuthenticationSession`, approval by notification, the keychain store.
+5. **Microsoft**: the provider in the server, the crate's provider list, the apps' and the website's buttons.
+
+Each phase is a separate branch and change; the server phase deploys first and is harmless alone (no providers configured means no change). What the owner tries by hand at each phase is listed with it when it lands.
+
+## 11. Decisions taken and still open
+
+Taken on 13 December: Google first, Microsoft next; end-to-end encryption stays; new devices get AK from an enrolled device or the recovery key; match codes are compared on both devices.
+
+Open, with the recommendation first:
+
+1. **The password sign-up page on the website**: keep it behind "Use email and password instead" (recommended, because some people want a password), or remove it now that Google sign-up does not need key code on the website.
+2. **Deleting the account from the website**: confirmation on an enrolled device and 72 hours' wait without one (recommended), or a fresh Google sign-in alone.
+3. **Rotating AK after a device is removed** (so a stolen device cannot read anything synced later): a later feature, "Reset encryption", that re-encrypts every record under a new AK on one enrolled device. Recommended for later; it does not block this design.
+4. **Passkeys as an unlock method** (WebAuthn PRF wrapping AK, so a new Apple device could unlock with the person's passkey instead of an approval): later, after the Mac's passkey entitlement (`sid/docs/passkeys.md`).
