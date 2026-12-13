@@ -119,6 +119,7 @@ pub async fn stream(State(state): State<AppState>, auth: Auth) -> Result<Respons
                 // here belongs to an enrolled device: a pending one has neither `sync` nor `inbox`.
                 Ok(Event::Join { id }) => sse("join", &json!({ "id": id })),
                 Ok(Event::JoinUpdate { id }) => sse("join-update", &json!({ "id": id })),
+                Ok(Event::Deletion) => sse("deletion", &json!({})),
                 Err(RecvError::Lagged(_)) => sse("resync", &json!({})),
                 Err(RecvError::Closed) => return,
             };
@@ -221,6 +222,9 @@ pub async fn poll(
                         return Ok(Json(json!({ "changed": true, "heads": heads, "inbox": inbox_seq, "join": true })));
                     }
                     Ok(Event::JoinUpdate { .. }) => continue,
+                    Ok(Event::Deletion) => {
+                        return Ok(Json(json!({ "changed": true, "heads": heads, "inbox": inbox_seq, "deletion": true })));
+                    }
                     Ok(Event::Inbox { device: target, .. }) if target != device => continue,
                     Ok(Event::DeviceRemoved { device: removed }) if removed == device => return Err(ApiError::unauthorized()),
                     Ok(Event::DeviceRemoved { .. }) => continue,

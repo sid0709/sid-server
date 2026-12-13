@@ -94,6 +94,15 @@ pub fn router(state: AppState) -> Router {
             post(accounts::rotate_recovery_key),
         )
         .route("/v1/account/delete", post(accounts::delete))
+        .route("/v1/account/deletion", get(accounts::deletion))
+        .route(
+            "/v1/account/deletion/confirm",
+            post(accounts::confirm_deletion),
+        )
+        .route(
+            "/v1/account/deletion/cancel",
+            post(accounts::cancel_deletion),
+        )
         .route("/v1/account/keys", post(accounts::first_keys))
         .route("/v1/account/reset-keys", post(accounts::reset_keys))
         .route("/v1/account/identities", post(accounts::link))
@@ -221,6 +230,8 @@ async fn info(axum::extract::State(state): axum::extract::State<AppState>) -> Js
         "name": "sid-server",
         "time": state.clock.now(),
         "registration": if state.config.registration_open { "open" } else { "closed" },
+        // Whether sign-up needs an invite code (never the code itself).
+        "invite": state.config.invite_code.is_some(),
         "email_verification": state.config.email_verification.as_str(),
         "kdf": { "alg": "argon2id", "m": m, "t": t, "p": p },
         "limits": {

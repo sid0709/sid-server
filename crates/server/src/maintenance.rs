@@ -4,8 +4,9 @@ use std::time::Duration;
 
 use crate::{
     error::ApiResult,
+    hub::Event,
     state::AppState,
-    store::{inbox, joins, records, tokens},
+    store::{accounts, deletions, inbox, joins, records, tokens},
 };
 
 /// What one pass removed.
@@ -16,24 +17,38 @@ pub struct Removed {
     pub refresh_tokens: usize,
     pub action_tokens: usize,
     pub join_requests: usize,
+    /// Accounts deleted because their 72 hours ran out (`docs/federated-sign-in.md` 4.6).
+    pub accounts_deleted: usize,
 }
 
 /// One pass.
 pub async fn run_once(state: &AppState) -> ApiResult<Removed> {
     let now = state.clock.now();
     let cutoff = now.saturating_sub(state.config.tombstone_days * 86_400);
-    let removed = state
+    let (removed, gone) = state
         .db
         .run(move |conn| {
-            Ok(Removed {
+            deletions::prune(conn, now)?;
+            let due = deletions::due(conn, now)?;
+            let tx = conn.transaction()?;
+            for account in &due {
+                accounts::delete(&tx, account)?;
+            }
+            tx.commit()?;
+            let removed = Removed {
                 tombstones: records::prune_tombstones(conn, cutoff)?,
                 messages: inbox::prune(conn, now)?,
                 refresh_tokens: tokens::prune_refresh(conn, now)?,
                 action_tokens: tokens::prune_actions(conn, now)?,
                 join_requests: joins::prune(conn, now)?,
-            })
+                accounts_deleted: due.len(),
+            };
+            Ok((removed, due))
         })
         .await?;
+    for account in gone {
+        state.hub.publish(&account, Event::AccountDeleted);
+    }
     state.limits.purge(state.clock.now_millis(), 3600);
     state.lockouts.purge(now);
     state.providers.purge(now);

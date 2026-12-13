@@ -41,6 +41,8 @@ impl PushKind {
 pub enum Wake {
     Inbox,
     Join,
+    /// A deletion of the account asks for this device's confirmation.
+    Deletion,
 }
 
 /// Where to send a wake-up.

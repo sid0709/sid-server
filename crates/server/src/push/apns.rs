@@ -35,6 +35,10 @@ const JOIN_PAYLOAD: &[u8] = br#"{"aps":{"alert":{"title-loc-key":"ios_push_join_
 /// Several tabs sent before the person looks show as one notification; so do several join requests.
 const COLLAPSE_ID: &str = "sid-inbox";
 const JOIN_COLLAPSE_ID: &str = "sid-join";
+/// What a deletion request's push says: someone asked to delete the account, and this device may confirm or keep it
+/// (`docs/federated-sign-in.md` 4.6). The app holds the words of `ios_push_delete_title` and `ios_push_delete_body`.
+const DELETION_PAYLOAD: &[u8] = br#"{"aps":{"alert":{"title-loc-key":"ios_push_delete_title","loc-key":"ios_push_delete_body"},"sound":"default","content-available":1,"thread-id":"sid.account"},"sid":"deletion"}"#;
+const DELETION_COLLAPSE_ID: &str = "sid-deletion";
 /// Apple keeps a push this long for a device that is off (the inbox keeps the tab longer).
 const KEEP_SECONDS: u64 = 24 * 60 * 60;
 /// Tokens are remembered as sandbox ones up to this many.
@@ -122,6 +126,7 @@ fn request(
     let (payload, collapse) = match reason {
         Wake::Inbox => (PAYLOAD, COLLAPSE_ID),
         Wake::Join => (JOIN_PAYLOAD, JOIN_COLLAPSE_ID),
+        Wake::Deletion => (DELETION_PAYLOAD, DELETION_COLLAPSE_ID),
     };
     Request::post(format!("https://{host}/3/device/{device}"))
         .header("authorization", format!("bearer {jwt}"))
@@ -313,6 +318,11 @@ mod tests {
         let payload: serde_json::Value = serde_json::from_slice(JOIN_PAYLOAD).unwrap();
         assert_eq!(payload["sid"], "join");
         assert_eq!(payload["aps"]["alert"]["loc-key"], "ios_push_join_body");
+        assert_eq!(payload.as_object().unwrap().len(), 2);
+        let deletion = request("a1b2", false, "jwt", "t", 0, Wake::Deletion);
+        assert_eq!(deletion.headers()["apns-collapse-id"], DELETION_COLLAPSE_ID);
+        let payload: serde_json::Value = serde_json::from_slice(DELETION_PAYLOAD).unwrap();
+        assert_eq!(payload["sid"], "deletion");
         assert_eq!(payload.as_object().unwrap().len(), 2);
     }
 

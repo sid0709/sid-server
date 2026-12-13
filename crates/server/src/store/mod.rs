@@ -4,6 +4,7 @@
 //! cross the SQLite boundary as `i64`; the `u64` helpers below make that conversion in one place.
 
 pub mod accounts;
+pub mod deletions;
 pub mod devices;
 pub mod identities;
 pub mod inbox;

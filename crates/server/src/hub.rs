@@ -26,6 +26,8 @@ pub enum Event {
     Join { id: String },
     /// A join request moved on (a nonce was given or revealed, or it was answered): whoever waits on it is told.
     JoinUpdate { id: String },
+    /// A deletion of the account was asked for or cancelled: the enrolled devices look.
+    Deletion,
 }
 
 struct Entry {

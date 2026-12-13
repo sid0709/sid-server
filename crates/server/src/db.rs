@@ -16,6 +16,7 @@ use crate::{
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_init.sql"),
     include_str!("../migrations/002_providers.sql"),
+    include_str!("../migrations/003_deletions.sql"),
 ];
 
 #[derive(Clone)]
@@ -144,12 +145,12 @@ mod tests {
             .lock()
             .unwrap()
             .query_row(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('accounts','devices','records','inbox','heads','refresh_tokens','action_tokens','identities','join_requests')",
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('accounts','devices','records','inbox','heads','refresh_tokens','action_tokens','identities','join_requests','deletion_requests')",
                 [],
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 9);
+        assert_eq!(tables, 10);
     }
 
     #[cfg(unix)]
@@ -210,7 +211,7 @@ mod tests {
         let version: i64 = conn
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 2);
+        assert_eq!(version, MIGRATIONS.len() as i64);
         let foreign_keys: i64 = conn
             .pragma_query_value(None, "foreign_keys", |row| row.get(0))
             .unwrap();

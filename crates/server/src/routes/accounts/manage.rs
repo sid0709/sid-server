@@ -7,6 +7,8 @@ use axum::{
     http::{HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
+
+use super::deletion;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sid_token::scope;
@@ -23,7 +25,7 @@ use crate::{
     state::AppState,
     store::{
         accounts::{self, AccountRow, Password, Recovery},
-        devices, identities, inbox, records,
+        deletions, devices, identities, inbox, records,
     },
     util::encode,
     validate::{self, Kdf, WRAPPED_KEY_LEN},
@@ -93,13 +95,21 @@ pub async fn show(State(state): State<AppState>, auth: Auth) -> ApiResult<Json<V
     auth.require(scope::ACCOUNT)?;
     let id = auth.account_id.clone();
     let default_quota = state.config.quota_bytes;
-    let (account, count, (used, limit), linked) = state
+    let now = state.clock.now();
+    let (account, count, (used, limit), linked, deletion) = state
         .db
         .run(move |conn| {
             let account = accounts::by_id(conn, &id)?.ok_or_else(ApiError::unauthorized)?;
             let count = devices::count(conn, &id)?;
             let usage = accounts::usage(conn, &id, default_quota)?;
-            Ok((account, count, usage, identities::list(conn, &id)?))
+            let deletion = deletions::get(conn, &id, now)?;
+            Ok((
+                account,
+                count,
+                usage,
+                identities::list(conn, &id)?,
+                deletion,
+            ))
         })
         .await?;
     Ok(Json(json!({
@@ -114,6 +124,7 @@ pub async fn show(State(state): State<AppState>, auth: Auth) -> ApiResult<Json<V
         "keys": account.has_keys(),
         "enrolled": auth.enrolled,
         "identities": linked.iter().map(identity_json).collect::<Vec<_>>(),
+        "deletion": deletion.as_ref().map(deletion::deletion_json),
     })))
 }
 
@@ -217,14 +228,20 @@ pub async fn rotate_recovery_key(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Deletes the account. Proved by a provider sign-in alone from a device without the key (the website), it waits for
+/// a confirmation or 72 hours instead (`202` with the request; `deletion`).
 pub async fn delete(
     State(state): State<AppState>,
     auth: Auth,
     ApiJson(body): ApiJson<Proof>,
-) -> ApiResult<StatusCode> {
+) -> ApiResult<Response> {
     auth.require(scope::ACCOUNT)?;
     let account = load_account(&state, &auth).await?;
     reauthenticate(&state, &account, &body).await?;
+    if body.auth_key.is_none() && !auth.enrolled {
+        let row = deletion::request(&state, &auth).await?;
+        return Ok((StatusCode::ACCEPTED, Json(deletion::deletion_json(&row))).into_response());
+    }
     let id = auth.account_id.clone();
     state
         .db
@@ -236,7 +253,7 @@ pub async fn delete(
         })
         .await?;
     state.hub.publish(&auth.account_id, Event::AccountDeleted);
-    Ok(StatusCode::NO_CONTENT)
+    Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 /// Everything the server holds for the account, ciphertext as stored (protocol 4.6).
