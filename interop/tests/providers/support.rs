@@ -1,5 +1,8 @@
 //! A service with Google sign-in on, a pretend Google that signs ID tokens with the test key the service trusts, and
 //! the steps every test repeats.
+//!
+//! Shared by `providers.rs` and `deletion.rs`, each of which uses part of it.
+#![allow(dead_code)]
 
 use account::{
     Account, ApprovalProgress, IdentityToken, JoinProgress, PendingDevice, ProviderSignIn,
