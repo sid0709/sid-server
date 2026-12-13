@@ -52,7 +52,7 @@ Everything comes from the environment. A value that is wrong stops the start wit
 | `SID_PUBLIC_URL` | `http://localhost:8787` | The address people reach it by; used in mailed links. |
 | `SID_REGISTRATION` | `open` | `open` or `closed`. |
 | `SID_INVITE_CODE` | none | When set, sign-up needs it (a private beta). |
-| `SID_OIDC_GOOGLE_CLIENT_IDS` | none | Sign in with Google (`federated-sign-in.md`): the client ids whose ID tokens count, comma-separated (the website's web client, Sid's desktop sign-in client, later the iOS client). Unset, the provider calls answer `404` and `/v1/info` lists no providers. The server needs no client secret. |
+| `SID_OIDC_GOOGLE_CLIENT_IDS` | none | Sign in with Google (`federated-sign-in.md`): the client ids whose ID tokens count, comma-separated (the website's web client, Sid's desktop sign-in client, the iPhone app's iOS client). Unset, the provider calls answer `404` and `/v1/info` lists no providers. The server needs no client secret. |
 | `SID_QUOTA_BYTES` | `104857600` | Synced bytes per account (payloads plus 64 bytes a record). |
 | `SID_EMAIL_VERIFICATION` | `off` | `off`, `optional` (a mail is sent, nothing blocked) or `required` (sync and send-tab wait for a verified address). The last two need SMTP. |
 | `SID_SMTP_URL`, `SID_SMTP_FROM` | none | `smtps://user:pass@host:465` (TLS) or `smtp://user:pass@host:587?tls=required` (STARTTLS); the `From` address. A plain connection to another host is refused at start. |
