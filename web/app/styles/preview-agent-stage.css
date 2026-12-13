@@ -1,0 +1,347 @@
+/* The Full Agent's stage (preview-agent.css has the frame and the top bar): the hero with Sid in his portal
+   (hero.rs) and the chat under it (chat.rs, chat/message.rs); the missions column is in preview-agent-missions.css. */
+
+.fa-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 20px;
+  padding: 0 24px 22px;
+}
+
+.fa-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Hero */
+
+.fa-hero {
+  position: relative;
+  flex: none;
+  height: 372px;
+}
+
+.fa-portal {
+  position: absolute;
+  left: 50%;
+  top: 65px;
+  width: 214px;
+  height: 214px;
+  margin-left: -107px;
+}
+
+.fa-portal > i {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.fa-glow {
+  inset: -48px;
+  background: radial-gradient(closest-side, var(--fa-accm), transparent);
+  animation: fa-breathe 5s ease-in-out infinite;
+}
+
+.fa-hero[data-clip="done"] .fa-glow,
+.fa-hero[data-clip="present"] .fa-glow {
+  filter: brightness(1.4);
+}
+
+.fa-ring-solid {
+  inset: -22px;
+  border: 1px solid var(--fa-hair);
+}
+
+.fa-ring-dashed {
+  inset: -36px;
+  border: 1px dashed var(--fa-hair);
+  animation: fa-spin 60s linear infinite reverse;
+}
+
+.fa-disc {
+  inset: 0;
+  border: 1px solid var(--fa-brd);
+  background: radial-gradient(circle at 34% 28%, #2a3152, #121626 58%, #090b14);
+  box-shadow: 0 26px 54px -24px rgba(0, 0, 0, 0.85);
+}
+
+.fa[data-light] .fa-disc {
+  background: radial-gradient(circle at 34% 28%, #ffffff, #eef1fb 56%, #dde3f4);
+  box-shadow: 0 26px 54px -24px rgba(40, 50, 120, 0.28);
+}
+
+/* The arc that circles the portal: faint while idle, quick while thinking (period 6 s, 1.4 s thinking, 3 s working). */
+.fa-ring-arc {
+  inset: -13px;
+  background: conic-gradient(transparent 0 62%, var(--fa-acc) 80%, transparent 92%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  opacity: 0.28;
+  animation: fa-spin 6s linear infinite;
+}
+
+.fa-hero[data-clip="think"] .fa-ring-arc {
+  opacity: 1;
+  animation-duration: 1.4s;
+}
+
+.fa-hero[data-clip="work"] .fa-ring-arc {
+  opacity: 0.5;
+  animation-duration: 3s;
+}
+
+.fa-sid {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 226px;
+  height: 226px;
+  margin-left: -113px;
+  filter: drop-shadow(0 6px 14px rgba(40, 30, 20, 0.22));
+}
+
+.fa-state {
+  position: absolute;
+  top: 296px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--fa-brd);
+  border-radius: 20px;
+  background: var(--fa-glass2);
+  box-shadow: var(--fa-shadow);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fa-state span {
+  margin-left: -6px;
+  color: var(--fa-ink3);
+  font-weight: 500;
+}
+
+.fa-state i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fa-acc2);
+}
+
+.fa-state i[data-active] {
+  background: var(--fa-acc);
+  animation: fa-halo 1.4s ease-out infinite;
+}
+
+.fa-state i[data-done] {
+  background: var(--fa-ok);
+}
+
+.fa-legend {
+  position: absolute;
+  top: 336px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+  color: var(--fa-ink3);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.fa-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fa-legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fa-ink3);
+}
+
+.fa-legend-box {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--fa-acc);
+  border-radius: 3px;
+}
+
+.fa-legend-line {
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--fa-acc), var(--fa-cyan));
+}
+
+/* Chat */
+
+.fa-chat,
+.fa-missions {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--fa-brd);
+  border-radius: 26px;
+  background: var(--fa-glass);
+  box-shadow: var(--fa-shadow);
+}
+
+.fa-chat {
+  flex: 1;
+  max-height: 354px;
+}
+
+.fa-chat-head,
+.fa-missions-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 20px 10px;
+}
+
+.fa-chat-head strong,
+.fa-missions-head strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fa-chat-head > span:not(.fa-chip) {
+  color: var(--fa-ink3);
+  font-size: 12px;
+}
+
+.fa-chip,
+.fa-count {
+  padding: 3px 8px;
+  border-radius: 20px;
+  background: var(--fa-hair);
+  color: var(--fa-ink2);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.fa-chip[data-accent],
+.fa-count {
+  background: var(--fa-accs);
+  color: var(--fa-acc);
+}
+
+.fa-chat-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 20px 18px;
+}
+
+.fa-you {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 9px 14px;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--fa-acc);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 18.5px;
+}
+
+.fa-sidmsg {
+  align-self: flex-start;
+  width: 340px;
+  max-width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--fa-brd);
+  border-radius: 6px 18px 18px 18px;
+  background: var(--fa-glass2);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.fa-typing {
+  display: flex;
+  gap: 4px;
+  width: auto;
+  padding: 15px 16px;
+}
+
+.fa-typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fa-ink3);
+  animation: fa-bounce 1s ease-in-out infinite;
+}
+
+.fa-typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.fa-typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.fa-try {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.fa-try button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--fa-accm);
+  border-radius: 15px;
+  background: var(--fa-accs);
+  color: var(--fa-acc);
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+@keyframes fa-breathe {
+  50% {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes fa-halo {
+  0% {
+    box-shadow: 0 0 0 0 var(--fa-accm);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+@keyframes fa-bounce {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes fa-flow {
+  to {
+    background-position: 0 -200%;
+  }
+}
+
+@keyframes fa-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { AGENT_ICONS } from "./data/agent-icons";
 import { MAC_ICONS } from "./data/mac-icons";
 import { PHONE_ICONS } from "./data/phone-icons";
 import { SID_MARK_PATH } from "./data/sid-mark";
@@ -21,6 +22,25 @@ export function MacIcon({ name, size, color, style }: { name: string; size: numb
       aria-hidden="true"
       style={{ flex: "none", color, ...style }}
       dangerouslySetInnerHTML={{ __html: artwork }}
+    />
+  );
+}
+
+/** An icon of the Full Agent (crates/agent-home `sf_icon`): its artwork on a 24 × 24 grid, stroked 1.8 wide by default. */
+export function AgentIcon({ name, size, color, stroke = 1.8 }: { name: string; size: number; color?: string; stroke?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={stroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ flex: "none", color }}
+      dangerouslySetInnerHTML={{ __html: AGENT_ICONS[name] ?? AGENT_ICONS.spark }}
     />
   );
 }

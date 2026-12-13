@@ -19,8 +19,12 @@
 @import "./styles/preview-mac-address.css";
 @import "./styles/preview-mac-start.css";
 @import "./styles/preview-mac-panel.css";
+@import "./styles/preview-agent.css";
+@import "./styles/preview-agent-stage.css";
+@import "./styles/preview-agent-missions.css";
 @import "./styles/preview-pages.css";
 @import "./styles/preview-phone.css";
 @import "./styles/preview-phone-pages.css";
+@import "./styles/preview-phone-lasso.css";
 @import "./styles/preview.css";
 @import "./styles/responsive.css";

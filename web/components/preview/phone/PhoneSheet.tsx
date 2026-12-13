@@ -11,9 +11,20 @@ import SiteFav from "./SiteFav";
 
 type Message = { from: "you" | "sid"; lines: string[] };
 
-type Props = { kind: PageKind; address: string; title: string; onClose: () => void };
+type Props = {
+  kind: PageKind;
+  address: string;
+  title: string;
+  onClose: () => void;
+  /** "Pick an area": the sheet goes and the lasso comes (SidChatSheet.swift). */
+  onLasso: () => void;
+  /** A question already asked from the lasso (Explain, 3-line summary), with its written answer. */
+  start?: { question: string; lines: string[] };
+  /** Text the lasso picked, waiting for the question that goes with it ("Ask"). */
+  picked?: string;
+};
 
-export default function PhoneSheet({ kind, address, title, onClose }: Props) {
+export default function PhoneSheet({ kind, address, title, onClose, onLasso, start, picked }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [answer, setAnswer] = useState<string[] | null>(null);
@@ -25,7 +36,19 @@ export default function PhoneSheet({ kind, address, title, onClose }: Props) {
     setAnswer(null);
   });
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const [selection, setSelection] = useState(picked ?? "");
+  const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (start) {
+      setMessages([{ from: "you", lines: [start.question] }]);
+      timer.current = setTimeout(() => setAnswer(start.lines), 500);
+    }
+    if (picked) field.current?.focus({ preventScroll: true });
+    return () => clearTimeout(timer.current);
+    // Only the question the sheet opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     talk.current?.scrollTo({ top: talk.current.scrollHeight });
   }, [messages, typed]);
@@ -35,7 +58,11 @@ export default function PhoneSheet({ kind, address, title, onClose }: Props) {
     setMessages((list) => [...list, { from: "you", lines: [question.trim()] }]);
     setDraft("");
     let lines: string[];
-    if (summary) {
+    if (selection) {
+      const part = selection.length > 90 ? `${selection.slice(0, 88)}…` : selection;
+      lines = [`About the part you picked: “${part}”`, "In Sid I answer from exactly that text, on the phone. Here the answers are written in advance."];
+      setSelection("");
+    } else if (summary) {
       const points = phoneSummary(kind);
       lines = points.length ? [`Here is “${title}” in short.`, ...points] : ["There isn't much text here to summarize."];
     } else {
@@ -97,9 +124,18 @@ export default function PhoneSheet({ kind, address, title, onClose }: Props) {
               <SidMark width={12} color="var(--accent)" />
               3-line summary
             </button>
-            <button type="button" className="pp-chip">
+            <button type="button" className="pp-chip" onClick={onLasso}>
               <PhoneIcon name="lasso" size={16} color="var(--muted)" />
               Pick an area
+            </button>
+          </div>
+        )}
+        {selection && (
+          <div className="pp-picked">
+            <PhoneIcon name="lasso" size={15} color="var(--brand)" />
+            <span>{selection}</span>
+            <button type="button" aria-label="Remove the picked text" onClick={() => setSelection("")}>
+              <PhoneIcon name="x" size={14} />
             </button>
           </div>
         )}
@@ -113,7 +149,7 @@ export default function PhoneSheet({ kind, address, title, onClose }: Props) {
           <span style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
             <PhoneIcon name="plus" size={21} color="var(--muted)" />
           </span>
-          <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={onPage ? "Ask about this page…" : "Ask anything…"} aria-label="Ask Sid" />
+          <input ref={field} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={onPage ? "Ask about this page…" : "Ask anything…"} aria-label="Ask Sid" />
           <button type="submit" className="pp-send" aria-label="Send" disabled={!draft.trim()}>
             <PhoneIcon name="send" size={21} color="var(--on-accent)" />
           </button>

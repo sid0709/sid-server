@@ -29,12 +29,14 @@ type Props = {
   bookmarked: boolean;
   onBookmark: () => void;
   onAsk: (question?: string) => void;
+  /** The Agent button: Sid's Full Agent over the whole window (window/panes.rs `show_full_agent`). */
+  onAgent: () => void;
 };
 
 type Row = { glyph: string; label: string; run: () => void };
 
 export default function MacToolbar(props: Props) {
-  const { browser, pageWidth, windowWidth, sidebarWidth, sidebarOpen, bookmarked, onBookmark, onAsk } = props;
+  const { browser, pageWidth, windowWidth, sidebarWidth, sidebarOpen, bookmarked, onBookmark, onAsk, onAgent } = props;
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
@@ -162,7 +164,7 @@ export default function MacToolbar(props: Props) {
       </div>
 
       <div className="pm-side end">
-        <button type="button" className="pm-agent" onClick={() => onAsk()}>
+        <button type="button" className="pm-agent" onClick={onAgent}>
           <MacIcon name="bolt" size={14} />
           Agent
         </button>

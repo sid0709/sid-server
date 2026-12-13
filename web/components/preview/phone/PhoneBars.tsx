@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { hostOf, pageOf, resolveInput, START, suggestionsFor } from "../demo";
 import { PhoneIcon, SidMark } from "../icons";
 import type { DemoBrowser } from "../useDemoBrowser";
@@ -15,10 +15,13 @@ type Props = {
   sidOpen: boolean;
   onEditing: (editing: boolean) => void;
   onSid: () => void;
+  /** A long press on Sid's button: its quick menu (SidButton.swift). */
+  onSidMenu: () => void;
   onTabs: () => void;
 };
 
-export default function PhoneBars({ browser, editing, sidOpen, onEditing, onSid, onTabs }: Props) {
+export default function PhoneBars({ browser, editing, sidOpen, onEditing, onSid, onSidMenu, onTabs }: Props) {
+  const press = useRef<{ timer?: ReturnType<typeof setTimeout>; long: boolean }>({ long: false });
   const [text, setText] = useState("");
   const address = browser.address;
   const start = address === START;
@@ -98,7 +101,32 @@ export default function PhoneBars({ browser, editing, sidOpen, onEditing, onSid,
               )}
               {tab.loading && <span className="pp-progress" key={address} aria-hidden="true" />}
             </div>
-            <button type="button" className="pp-sid pp-glass" data-open={sidOpen || undefined} aria-label="Sid" aria-pressed={sidOpen} onClick={onSid}>
+            <button
+              type="button"
+              className="pp-sid pp-glass"
+              data-open={sidOpen || undefined}
+              aria-label="Sid (press and hold for more)"
+              aria-pressed={sidOpen}
+              onPointerDown={() => {
+                press.current.long = false;
+                press.current.timer = setTimeout(() => {
+                  press.current.long = true;
+                  onSidMenu();
+                }, 450);
+              }}
+              onPointerUp={() => clearTimeout(press.current.timer)}
+              onPointerLeave={() => clearTimeout(press.current.timer)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                clearTimeout(press.current.timer);
+                press.current.long = true;
+                onSidMenu();
+              }}
+              onClick={() => {
+                if (!press.current.long) onSid();
+                press.current.long = false;
+              }}
+            >
               <SidMark width={19} color="var(--brand)" />
             </button>
           </>

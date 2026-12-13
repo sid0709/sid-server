@@ -1,0 +1,308 @@
+/* The Full Agent in the Mac preview (components/preview/mac/MacFullAgent.tsx, FullAgentParts.tsx): crates/agent-home
+   drawn for a 1280 × 800 window. Colours are theme.rs (`SfTheme`), sizes are the app's: top bar 72, side columns 26.5 %
+   of the width (339 px), hero 372 with a 214 px portal centred 172 px down, panels rounded 26. */
+
+.fa {
+  --fa-bg: #06080e;
+  --fa-ink: #edf0fa;
+  --fa-ink2: #a3a9bd;
+  --fa-ink3: #929bb2;
+  --fa-glass: rgba(20, 24, 38, 0.72);
+  --fa-glass2: rgba(28, 33, 50, 0.88);
+  --fa-brd: rgba(255, 255, 255, 0.09);
+  --fa-hair: rgba(255, 255, 255, 0.08);
+  --fa-acc: #7c8bff;
+  --fa-acc2: #a9b3ff;
+  --fa-accs: rgba(124, 139, 255, 0.14);
+  --fa-accm: rgba(124, 139, 255, 0.26);
+  --fa-ok: #17a673;
+  --fa-ok-soft: rgba(23, 166, 115, 0.1);
+  --fa-ok-brd: rgba(23, 166, 115, 0.28);
+  --fa-neu: rgba(170, 182, 255, 0.11);
+  --fa-cyan: #53d2f0;
+  --fa-shadow: 0 14px 38px -12px rgba(0, 0, 0, 0.62);
+  --fa-pressed-bg: var(--fa-acc);
+  --fa-pressed-ink: #ffffff;
+  --fa-side: 339.2px;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--fa-bg);
+  color: var(--fa-ink);
+  font: 13px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  text-align: left;
+}
+
+.fa[data-light] {
+  --fa-bg: #f4f6fa;
+  --fa-ink: #0d1222;
+  --fa-ink2: #545b70;
+  --fa-ink3: #737c91;
+  --fa-glass: rgba(255, 255, 255, 0.7);
+  --fa-glass2: rgba(255, 255, 255, 0.88);
+  --fa-brd: rgba(255, 255, 255, 0.96);
+  --fa-hair: rgba(13, 18, 34, 0.075);
+  --fa-acc: #4a63ff;
+  --fa-acc2: #7f8fff;
+  --fa-accs: rgba(74, 99, 255, 0.095);
+  --fa-accm: rgba(74, 99, 255, 0.19);
+  --fa-ok-soft: rgba(23, 166, 115, 0.075);
+  --fa-ok-brd: rgba(23, 166, 115, 0.22);
+  --fa-neu: rgba(30, 40, 90, 0.1);
+  --fa-shadow: 0 1px 2px rgba(13, 18, 34, 0.035), 0 14px 34px -14px rgba(40, 50, 120, 0.2);
+  --fa-pressed-bg: var(--fa-ink);
+  --fa-pressed-ink: var(--fa-bg);
+}
+
+.fa button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The background's network of faint nodes (canvas.rs draws and moves them; here they sit still). */
+.fa-neural {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(760px 520px at 46% 30%, var(--fa-accs), transparent 70%),
+    radial-gradient(circle, var(--fa-neu) 1.2px, transparent 1.6px) 0 0 / 30px 30px;
+  mask-image: radial-gradient(1100px 760px at 46% 34%, #000 30%, transparent 85%);
+}
+
+.fa-lights {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 44px;
+  z-index: 2;
+}
+
+/* Top bar */
+
+.fa-top {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 72px;
+  padding: 0 24px 0 90px;
+}
+
+.fa-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  width: calc(var(--fa-side) - 66px);
+  height: 44px;
+}
+
+.fa-brand strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.fa-orb {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, var(--fa-acc), var(--fa-acc2), var(--fa-cyan), var(--fa-acc));
+  box-shadow: 0 0 0 3px var(--fa-accs), 0 4px 14px -2px var(--fa-accm);
+  animation: fa-spin 9s linear infinite;
+}
+
+.fa-orb::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--fa-bg);
+}
+
+.fa-browser {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--fa-brd);
+  border-radius: 22px;
+  background: var(--fa-glass);
+  color: var(--fa-ink2);
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+
+.fa-browser:hover {
+  background: var(--fa-accs);
+  border-color: var(--fa-accm);
+}
+
+.fa-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.fa-command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 640px;
+  height: 48px;
+  padding: 0 6px 0 18px;
+  border: 1px solid var(--fa-brd);
+  border-radius: 24px;
+  background: var(--fa-glass2);
+  box-shadow: var(--fa-shadow);
+}
+
+.fa-command input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--fa-ink);
+  font: 14.5px/20px inherit;
+  font-family: inherit;
+  font-size: 14.5px;
+}
+
+.fa-command input::placeholder {
+  color: #9399aa;
+}
+
+.fa-badge {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: var(--fa-hair);
+  color: var(--fa-ink2);
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 600;
+}
+
+.fa-badge[data-order] {
+  background: var(--fa-acc);
+  color: #ffffff;
+}
+
+.fa-mic,
+.fa-send {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.fa-mic:hover {
+  background: var(--fa-accs);
+}
+
+.fa-send {
+  background: var(--fa-acc);
+}
+
+.fa-send:hover {
+  background: var(--fa-acc2);
+}
+
+.fa-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex: none;
+  width: var(--fa-side);
+  height: 44px;
+}
+
+.fa-toggles {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--fa-brd);
+  border-radius: 22px;
+  background: var(--fa-glass);
+}
+
+.fa-toggles button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--fa-ink2);
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+}
+
+.fa-toggles button svg {
+  opacity: 0.8;
+}
+
+.fa-toggles button:hover {
+  background: var(--fa-hair);
+}
+
+.fa-toggles button[aria-pressed="true"] {
+  background: var(--fa-pressed-bg);
+  color: var(--fa-pressed-ink);
+}
+
+.fa-toggles button[aria-pressed="true"] svg {
+  opacity: 1;
+}
+
+.fa-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--fa-brd);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2a3160, #1a1f38);
+  color: #cfd6ff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fa[data-light] .fa-avatar {
+  background: linear-gradient(135deg, #dfe4ff, #f3f5ff);
+  color: #2b3a99;
+}
+
+@keyframes fa-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fa[data-calm] *,
+.fa[data-calm] *::before,
+.fa[data-calm] *::after {
+  animation: none !important;
+}

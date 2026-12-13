@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import DemoPage from "../DemoPage";
+import MacFullAgent from "./MacFullAgent";
 import { pageOf, SAMPLE_PAGES, START } from "../demo";
 import { useDemoBrowser } from "../useDemoBrowser";
 import MacSidebar from "./MacSidebar";
@@ -20,6 +21,7 @@ const SIDEBAR = Math.min(Math.min(Math.max(WIDTH - 320, 296), 388), WIDTH * 0.65
 export default function MacWindow({ dark }: { dark: boolean }) {
   const browser = useDemoBrowser([START, SAMPLE_PAGES.coffee.address, SAMPLE_PAGES.headphones.address, SAMPLE_PAGES.trip.address]);
   const [sidebar, setSidebar] = useState(false);
+  const [fullAgent, setFullAgent] = useState(false);
   const [asked, setAsked] = useState<{ id: number; text: string } | null>(null);
   const [bookmarks, setBookmarks] = useState<string[]>([SAMPLE_PAGES.coffee.address, SAMPLE_PAGES.headphones.address]);
   const [filled, setFilled] = useState<Record<number, number>>({});
@@ -49,6 +51,7 @@ export default function MacWindow({ dark }: { dark: boolean }) {
           bookmarked={bookmarked}
           onBookmark={() => setBookmarks((list) => (bookmarked ? list.filter((item) => item !== address) : [...list, address]))}
           onAsk={ask}
+          onAgent={() => setFullAgent(true)}
         />
         <div className="pm-bookmarks">
           {bookmarks.length === 0 && <span className="pm-bookmarks-empty">Use the star in the address bar to bookmark a page</span>}
@@ -78,6 +81,7 @@ export default function MacWindow({ dark }: { dark: boolean }) {
         onFill={(fields) => setFilled((map) => ({ ...map, [browser.active.id]: fields }))}
         onClose={() => setSidebar(false)}
       />
+      {fullAgent && <MacFullAgent dark={dark} onBrowser={() => setFullAgent(false)} />}
     </div>
   );
 }

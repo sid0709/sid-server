@@ -102,4 +102,21 @@ for (const name of ["github.svg", "github-light.svg", "youtube.svg", "figma.svg"
   copyFileSync(join(sid, "crates/desktop/assets/chrome", name), join(logos, name));
 }
 
-console.log(`mac icons ${Object.keys(mac).length}, phone icons ${Object.keys(phone).length}, mark ${mark.length} chars`);
+// The Full Agent (crates/agent-home): its icons, and the clips of Sid in the portal (animated WebP, 67 ms a frame).
+const agentSource = "crates/agent-home/src/assets.rs";
+const agentText = readFileSync(join(sid, agentSource), "utf8");
+const agentTable = agentText.slice(agentText.indexOf("const ICON_PATHS"));
+const agent = Object.fromEntries(
+  [...agentTable.matchAll(/\(\s*"([a-z0-9-]+)",\s*r#"(.*?)"#,?\s*\)/gs)].map((m) => [m[1], m[2].replaceAll("black", "currentColor")]),
+);
+writeFileSync(
+  join(out, "agent-icons.ts"),
+  `${header([agentSource])}/** name → SVG artwork on a 24 × 24 grid, stroked 1.8 wide unless the call says otherwise. */\nexport const AGENT_ICONS: Record<string, string> = ${JSON.stringify(agent, null, 1)};\n`,
+);
+const clips = join(web, "public/preview/agent");
+mkdirSync(clips, { recursive: true });
+for (const name of ["intro", "idle", "think", "work", "done"]) {
+  copyFileSync(join(sid, "crates/agent-home/assets/clips", `${name}.webp`), join(clips, `${name}.webp`));
+}
+
+console.log(`mac icons ${Object.keys(mac).length}, phone icons ${Object.keys(phone).length}, agent icons ${Object.keys(agent).length}, mark ${mark.length} chars`);
