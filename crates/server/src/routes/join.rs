@@ -63,6 +63,7 @@ fn request_json(
         })),
     });
     if involved {
+        answer["approver_key"] = json!(join.approver_key.as_ref().map(encode));
         answer["approver_nonce"] = json!(join.approver_nonce.as_ref().map(encode));
         answer["requester_nonce"] = json!(join.requester_nonce.as_ref().map(encode));
     }
@@ -114,6 +115,7 @@ pub async fn ask(
                 public_key: device.public_key.clone(),
                 commitment,
                 approver: None,
+                approver_key: None,
                 approver_nonce: None,
                 requester_nonce: None,
                 state: JoinState::Open,
@@ -287,22 +289,32 @@ pub struct NonceBody {
     nonce: String,
 }
 
-/// `POST /v1/join/{id}/nonce`: the enrolled device the person opened the request on gives its nonce, and becomes the
-/// one device that may grant it. Giving the same nonce again is answered the same.
+#[derive(Deserialize)]
+pub struct ApproverBody {
+    nonce: String,
+    /// The one-time X25519 public key the grant will be sealed from.
+    public_key: String,
+}
+
+/// `POST /v1/join/{id}/nonce`: the enrolled device the person opened the request on gives its nonce and one-time key,
+/// and becomes the one device that may grant it. Giving the same again is answered the same.
 pub async fn approver_nonce(
     State(state): State<AppState>,
     auth: Auth,
     Path(id): Path<String>,
-    ApiJson(body): ApiJson<NonceBody>,
+    ApiJson(body): ApiJson<ApproverBody>,
 ) -> ApiResult<StatusCode> {
     auth.require(scope::SYNC)?;
     let nonce = validate::bytes(&body.nonce, 32, "nonce")?;
+    let key = validate::bytes(&body.public_key, 32, "public_key")?;
     let (join, _) = load(&state, &auth, &id).await?;
     if join.device_id == auth.device_id {
         return Err(ApiError::forbidden());
     }
     if join.approver.as_deref() == Some(auth.device_id.as_str()) {
-        return if join.approver_nonce.as_deref() == Some(nonce.as_slice()) {
+        return if join.approver_nonce.as_deref() == Some(nonce.as_slice())
+            && join.approver_key.as_deref() == Some(key.as_slice())
+        {
             Ok(StatusCode::NO_CONTENT)
         } else {
             Err(ApiError::join_claimed())
@@ -311,7 +323,7 @@ pub async fn approver_nonce(
     let now = state.clock.now();
     let by = auth.device_id.clone();
     step(&state, &auth, &join.id, move |tx, id| {
-        joins::set_approver(tx, id, &by, &nonce, now)
+        joins::set_approver(tx, id, &by, &key, &nonce, now)
     })
     .await
     .map_err(|error| {
@@ -370,6 +382,10 @@ pub async fn grant(
     }
     if join.stage(now) != 2 {
         return Err(ApiError::join_closed());
+    }
+    // The grant is sealed from the one-time key the codes were made with.
+    if join.approver_key.as_deref() != Some(&sealed[1..33]) {
+        return Err(ApiError::bad_request("sealed"));
     }
     let (by, device) = (auth.device_id.clone(), join.device_id.clone());
     step(&state, &auth, &join.id, move |tx, id| {

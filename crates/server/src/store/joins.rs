@@ -47,8 +47,9 @@ pub struct JoinRow {
     pub public_key: Vec<u8>,
     /// `SHA-256("sid-join-commit-v1" || 0 || public_key || requester_nonce)`, given with the request.
     pub commitment: Vec<u8>,
-    /// The enrolled device that gave its nonce, and the nonce.
+    /// The enrolled device that gave its nonce, the one-time X25519 key its grant will be sealed from, and the nonce.
     pub approver: Option<String>,
+    pub approver_key: Option<Vec<u8>>,
     pub approver_nonce: Option<Vec<u8>>,
     /// The asking device's nonce, revealed after the approver's.
     pub requester_nonce: Option<Vec<u8>>,
@@ -88,7 +89,7 @@ impl JoinRow {
     }
 }
 
-const COLUMNS: &str = "id, account_id, device_id, public_key, commitment, approver, approver_nonce, \
+const COLUMNS: &str = "id, account_id, device_id, public_key, commitment, approver, approver_key, approver_nonce, \
     requester_nonce, state, sealed, key_proof, answered_by, created_at, expires_at";
 
 fn read(row: &Row<'_>) -> rusqlite::Result<JoinRow> {
@@ -99,14 +100,15 @@ fn read(row: &Row<'_>) -> rusqlite::Result<JoinRow> {
         public_key: row.get(3)?,
         commitment: row.get(4)?,
         approver: row.get(5)?,
-        approver_nonce: row.get(6)?,
-        requester_nonce: row.get(7)?,
-        state: JoinState::parse(&row.get::<_, String>(8)?),
-        sealed: row.get(9)?,
-        key_proof: row.get(10)?,
-        answered_by: row.get(11)?,
-        created_at: from_db(row.get(12)?),
-        expires_at: from_db(row.get(13)?),
+        approver_key: row.get(6)?,
+        approver_nonce: row.get(7)?,
+        requester_nonce: row.get(8)?,
+        state: JoinState::parse(&row.get::<_, String>(9)?),
+        sealed: row.get(10)?,
+        key_proof: row.get(11)?,
+        answered_by: row.get(12)?,
+        created_at: from_db(row.get(13)?),
+        expires_at: from_db(row.get(14)?),
     })
 }
 
@@ -184,13 +186,14 @@ pub fn set_approver(
     tx: &Transaction<'_>,
     id: &str,
     approver: &str,
+    key: &[u8],
     nonce: &[u8],
     now: u64,
 ) -> rusqlite::Result<bool> {
     Ok(tx.execute(
-        "UPDATE join_requests SET approver = ?2, approver_nonce = ?3 \
-         WHERE id = ?1 AND state = 'open' AND expires_at > ?4 AND approver IS NULL",
-        params![id, approver, nonce, db_int(now)],
+        "UPDATE join_requests SET approver = ?2, approver_key = ?3, approver_nonce = ?4 \
+         WHERE id = ?1 AND state = 'open' AND expires_at > ?5 AND approver IS NULL",
+        params![id, approver, key, nonce, db_int(now)],
     )? > 0)
 }
 
@@ -255,6 +258,7 @@ mod tests {
             public_key: vec![2; 32],
             commitment: vec![3; 32],
             approver: None,
+            approver_key: None,
             approver_nonce: None,
             requester_nonce: None,
             state: JoinState::Open,
@@ -296,8 +300,8 @@ mod tests {
             let tx = conn.transaction()?;
             // The asking device cannot reveal before an approver gave its nonce; a second approver is refused.
             assert!(!reveal(&tx, "j1", &[5; 32], 1_200)?);
-            assert!(set_approver(&tx, "j1", "d1", &[4; 32], 1_200)?);
-            assert!(!set_approver(&tx, "j1", "d9", &[9; 32], 1_200)?);
+            assert!(set_approver(&tx, "j1", "d1", &[1; 32], &[4; 32], 1_200)?);
+            assert!(!set_approver(&tx, "j1", "d9", &[1; 32], &[9; 32], 1_200)?);
             assert!(reveal(&tx, "j1", &[5; 32], 1_200)?);
             assert!(!reveal(&tx, "j1", &[6; 32], 1_200)?);
             tx.commit()?;
