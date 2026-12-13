@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { openPalette } from "../lib/palette-events";
-import { toggleTheme, useTheme } from "../lib/theme";
+import Brand from "./Brand";
+import ThemeButton from "./ThemeButton";
 
 const links = [
   ["#features", "Features"],
@@ -13,7 +14,6 @@ const links = [
 ] as const;
 
 export default function Header() {
-  const theme = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [current, setCurrent] = useState("");
   const [shortcut, setShortcut] = useState("⌘K");
@@ -40,15 +40,7 @@ export default function Header() {
   return (
     <header className="site-header">
       <div className="container nav-inner">
-        <a className="brand" href="#" aria-label="Sid home">
-          <span className="brand-mark" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="4" y="4" width="11" height="11" rx="3" />
-              <rect x="9" y="9" width="11" height="11" rx="3" />
-            </svg>
-          </span>
-          <span>Sid</span>
-        </a>
+        <Brand href="#" />
 
         <nav aria-label="Main navigation">
           <ul className="nav-links">
@@ -71,19 +63,7 @@ export default function Header() {
             <span className="palette-trigger-text">Search</span>
             <kbd>{shortcut}</kbd>
           </button>
-          <button className="icon-btn" type="button" aria-label="Toggle light and dark theme" onClick={toggleTheme}>
-            {theme === "dark" ? (
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="4.5" />
-                <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-              </svg>
-            ) : (
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
-              </svg>
-            )}
-            <span className="icon-btn-text">{theme === "dark" ? "Light" : "Dark"}</span>
-          </button>
+          <ThemeButton />
           <a href="#download" className="btn btn-primary btn-sm nav-download">
             Download
           </a>

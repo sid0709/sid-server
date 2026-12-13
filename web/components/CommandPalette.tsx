@@ -19,6 +19,12 @@ function go(hash: string) {
   };
 }
 
+function visit(path: string) {
+  return () => {
+    window.location.assign(path);
+  };
+}
+
 const items: Item[] = [
   { id: "agent", group: "Go to", label: "Meet the agent", hint: "#agent", keywords: "cmd k ai tasks forms", run: go("#agent") },
   { id: "make", group: "Go to", label: "Make it yours", hint: "#make-it-yours", keywords: "vault memory skills mcp profiles", run: go("#make-it-yours") },
@@ -29,6 +35,8 @@ const items: Item[] = [
   { id: "mobile", group: "Go to", label: "iPhone & iPad", hint: "#mobile", keywords: "ios widgets handoff watch", run: go("#mobile") },
   { id: "dev", group: "Go to", label: "For developers & agents", hint: "#developers", keywords: "cli mcp playwright sid command", run: go("#developers") },
   { id: "download", group: "Go to", label: "Download Sid", hint: "#download", keywords: "install get", run: go("#download") },
+  { id: "policy", group: "Go to", label: "Privacy policy", hint: "/privacy/", keywords: "data account delete gdpr legal", run: visit("/privacy/") },
+  { id: "terms", group: "Go to", label: "Terms of service", hint: "/terms/", keywords: "rules conditions legal", run: visit("/terms/") },
   { id: "theme", group: "Do", label: "Switch light / dark theme", hint: "theme", keywords: "appearance mode color", run: toggleTheme },
   {
     id: "health",

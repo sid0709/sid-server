@@ -119,6 +119,22 @@ footer {
   color: var(--text);
 }
 
+.footer-links {
+  display: flex;
+  gap: 18px;
+}
+
+.footer-links a {
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.footer-links a:hover {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
+
 .footer-status {
   display: inline-flex;
   align-items: center;

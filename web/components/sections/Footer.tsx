@@ -10,6 +10,11 @@ export default function Footer() {
       <div className="container footer-inner">
         <span className="footer-brand">Sid Browser</span>
         <span>No analytics. No remote collection.</span>
+        <nav className="footer-links" aria-label="Policies and contact">
+          <a href="/privacy/">Privacy</a>
+          <a href="/terms/">Terms</a>
+          <a href="mailto:sid@acornapply.com">Contact</a>
+        </nav>
         <a className="footer-status" href="/healthz" data-state={info.state}>
           <i aria-hidden="true"></i>
           {info.state === "online" ? "Sync service online" : info.state === "checking" ? "Checking sync service" : "Sync status"}

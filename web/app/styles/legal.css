@@ -1,0 +1,239 @@
+/*
+  Policy pages (privacy, terms): a title block, then one readable column of text with the list of its parts beside it
+  on wide screens and above it on narrow ones. The parts and their entries in the list are numbered alike, so "part 4"
+  means the same thing in both.
+*/
+
+.legal {
+  padding: 72px 0 112px;
+}
+
+.legal-head {
+  max-width: 760px;
+  margin-bottom: 64px;
+}
+
+.legal-head h1 {
+  font-size: clamp(2.6rem, 6vw, 4.2rem);
+  line-height: 1;
+}
+
+.legal-meta {
+  margin: 20px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-subtle);
+}
+
+.legal-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 72ch);
+  gap: 64px;
+  align-items: start;
+}
+
+/* The list of parts */
+
+.legal-toc {
+  position: sticky;
+  top: 100px;
+  font-size: 0.875rem;
+}
+
+.legal-toc p {
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.legal-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--border);
+  counter-reset: part;
+}
+
+.legal-toc a {
+  display: block;
+  margin-left: -1px;
+  padding: 5px 0 5px 14px;
+  border-left: 1px solid transparent;
+  color: var(--text-muted);
+  line-height: 1.4;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.legal-toc a::before {
+  counter-increment: part;
+  content: counter(part) ". ";
+  color: var(--text-subtle);
+}
+
+.legal-toc a:hover {
+  color: var(--text);
+  border-left-color: var(--accent);
+}
+
+/* The text */
+
+.legal-body {
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+  counter-reset: part;
+}
+
+.legal-body section {
+  padding: 0;
+  margin-top: 56px;
+}
+
+.legal-body section:first-of-type {
+  margin-top: 0;
+}
+
+.legal-body h2 {
+  margin-bottom: 16px;
+  font-size: 1.55rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.legal-body section > h2::before {
+  counter-increment: part;
+  content: counter(part) ". ";
+  color: var(--text-subtle);
+}
+
+.legal-body h3 {
+  margin: 28px 0 8px;
+  font-size: 1.04rem;
+  color: var(--text);
+}
+
+.legal-body p,
+.legal-body ul {
+  margin: 0 0 14px;
+}
+
+.legal-body ul {
+  padding-left: 1.2em;
+}
+
+.legal-body li {
+  margin: 8px 0;
+}
+
+.legal-body li::marker {
+  color: var(--text-subtle);
+}
+
+.legal-body strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.legal-body a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-border);
+  text-underline-offset: 3px;
+}
+
+.legal-body a:hover {
+  text-decoration-color: currentColor;
+}
+
+.legal-body code {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-code);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  color: var(--text);
+}
+
+/* The short version on top of the privacy policy */
+
+.legal-summary {
+  margin: 0 0 56px;
+  padding: 22px 26px 10px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+
+.legal-summary h2 {
+  margin-bottom: 8px;
+  font-size: 1.1rem;
+}
+
+/* Tables scroll sideways on narrow screens instead of squeezing their columns. */
+
+.legal-table {
+  overflow-x: auto;
+  margin: 18px 0 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.legal-table table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+.legal-table th,
+.legal-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-table th {
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg-elev);
+}
+
+.legal-table td:first-child {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.legal-table tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .legal {
+    padding: 48px 0 84px;
+  }
+
+  .legal-head {
+    margin-bottom: 36px;
+  }
+
+  .legal-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .legal-toc {
+    position: static;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-elev);
+  }
+}
