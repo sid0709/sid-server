@@ -1,9 +1,53 @@
-/* The "Try Sid here" section (components/sections/Preview.tsx): the Mac / iPhone switch and the stage that holds them. */
+/* The live preview in the hero (components/preview/DevicePreview.tsx): the line above it with the Mac / iPhone switch,
+   and the stage that holds them; then the phones of the iPhone section (components/sections/Mobile.tsx). */
+
+.preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+
+.preview-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.preview-live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 var(--accent-border);
+  animation: preview-live 2.2s ease-out infinite;
+}
+
+@keyframes preview-live {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent-border);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-live i {
+    animation: none;
+  }
+}
 
 .preview-switch {
   display: flex;
   width: max-content;
-  margin: 0 auto 28px;
+  margin: 0;
   padding: 4px;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -53,4 +97,9 @@
   text-align: center;
   font-size: 0.86rem;
   color: var(--text-subtle);
+}
+
+.mobile-phone {
+  width: 100%;
+  max-width: 330px;
 }

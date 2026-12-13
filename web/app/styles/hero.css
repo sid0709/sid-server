@@ -107,26 +107,17 @@
   color: var(--text-subtle);
 }
 
-/* The window keeps one layout and is scaled to the width available (fit.css); this is the space above it. */
-.hero .fit {
+/* The live preview (components/preview/DevicePreview.tsx, styled in preview.css) keeps one layout and is scaled to the
+   width available (fit.css); this is the space above it and the pool of light it sits on. */
+.hero .device-preview {
   margin-top: 64px;
 }
 
-/* The window leans toward the pointer (set by HeroPointer) and sits on a pool of light. */
-.demo-wrap {
-  position: relative;
+.hero .preview-stage {
   isolation: isolate;
-  perspective: 1800px;
-  --rx: 0deg;
-  --ry: 0deg;
 }
 
-.demo-wrap > .browser-frame {
-  transform: rotateX(var(--rx)) rotateY(var(--ry));
-  transition: transform 0.3s ease-out;
-}
-
-.demo-wrap::before {
+.hero .preview-stage::before {
   content: "";
   position: absolute;
   left: 8%;
@@ -137,4 +128,5 @@
   background: radial-gradient(closest-side, var(--glow-cobalt), transparent);
   filter: blur(34px);
   opacity: 0.85;
+  pointer-events: none;
 }

@@ -10,7 +10,6 @@ import FinalCta from "../components/sections/FinalCta";
 import Footer from "../components/sections/Footer";
 import MakeItYours from "../components/sections/MakeItYours";
 import Mobile from "../components/sections/Mobile";
-import Preview from "../components/sections/Preview";
 import Privacy from "../components/sections/Privacy";
 import Strip from "../components/sections/Strip";
 import Sync from "../components/sections/Sync";
@@ -25,7 +24,6 @@ export default function Page() {
       <main id="main-content">
         <Hero />
         <Strip />
-        <Preview />
         <AgentSection />
         <MakeItYours />
         <Sync />

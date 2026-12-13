@@ -1,39 +1,5 @@
-/* The page the agent works on inside the browser mock: the travel-claim form, its fields, status chips and sources. */
-
-/* Page canvas */
-
-.browser-canvas {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 22px;
-  background: var(--bg);
-}
-
-.canvas-card {
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-elev);
-}
-
-.canvas-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 14px;
-  font-family: var(--font-display);
-  font-size: 0.98rem;
-  font-weight: 600;
-}
-
-.form-grid-mock {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
+/* Pieces of the page in the Agent section (AgentPanes.tsx, AgentSection.tsx): form fields as the agent fills them, the
+   status chips and the secret pill. */
 
 .field-mock {
   padding: 9px 11px;
@@ -61,10 +27,6 @@
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.field-value {
-  min-height: 1.4em;
-}
-
 .field-mock[data-ask="true"] {
   border-color: var(--signal-border);
   background: var(--signal-soft);
@@ -82,82 +44,10 @@
   }
 }
 
-.submit-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-height: 36px;
-  margin-top: 14px;
-}
-
-.btn-submit {
-  display: inline-flex;
-  padding: 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--glass-strong);
-  color: var(--text-subtle);
-  font-size: 0.8rem;
-  font-weight: 600;
-  transition: background-color 0.4s ease, color 0.4s ease, box-shadow 0.4s ease;
-}
-
-.btn-submit[data-ready="true"] {
-  border-color: transparent;
-  background: var(--accent-solid);
-  color: var(--on-accent);
-  box-shadow: 0 8px 20px -6px var(--glow-cobalt);
-}
-
-.btn-submit[data-press="true"] {
-  animation: press 0.5s ease 0.6s;
-}
-
 @keyframes press {
   40% {
     transform: scale(0.93);
   }
-}
-
-.success-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--ok-soft);
-  color: var(--ok);
-  font-size: 0.78rem;
-  font-weight: 600;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.4s ease, transform 0.4s ease;
-}
-
-.success-chip[data-on="true"] {
-  opacity: 1;
-  transform: none;
-  transition-delay: 1.1s;
-}
-
-.sources-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.sources-text {
-  font-size: 0.84rem;
-  color: var(--text-muted);
-}
-
-.sources-text strong {
-  display: block;
-  color: var(--text);
 }
 
 .status-chip {

@@ -25,11 +25,15 @@ function thumb(address: string) {
   );
 }
 
-export default function PhoneBrowser({ dark }: { dark: boolean }) {
-  const browser = useDemoBrowser([START, SAMPLE_PAGES.coffee.address, SAMPLE_PAGES.headphones.address]);
+/** What the phone shows first: the page, the tab switcher over it, or Sid's sheet over it. */
+export type PhoneView = "page" | "tabs" | "sid";
+
+/** `active` is the tab it starts on (0 is the new tab, 1 the coffee guide, 2 the headphones). */
+export default function PhoneBrowser({ dark, active = 0, view = "page" }: { dark: boolean; active?: number; view?: PhoneView }) {
+  const browser = useDemoBrowser([START, SAMPLE_PAGES.coffee.address, SAMPLE_PAGES.headphones.address], active);
   const [editing, setEditing] = useState(false);
-  const [tabs, setTabs] = useState(false);
-  const [sid, setSid] = useState(false);
+  const [tabs, setTabs] = useState(view === "tabs");
+  const [sid, setSid] = useState(view === "sid");
   const address = browser.address;
   const page = pageOf(address);
   // The sample sites are light, so the status bar over them is dark; over Sid's own screens it follows the theme.

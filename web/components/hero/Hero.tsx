@@ -1,6 +1,4 @@
-import FitToWidth from "../FitToWidth";
-import { DEMO_HEIGHT, DEMO_WIDTH } from "./demoSize";
-import HeroDemo from "./HeroDemo";
+import DevicePreview from "../preview/DevicePreview";
 import HeroPointer from "./HeroPointer";
 
 export default function Hero() {
@@ -54,9 +52,7 @@ export default function Hero() {
           </div>
         </div>
 
-        <FitToWidth width={DEMO_WIDTH} height={DEMO_HEIGHT}>
-          <HeroDemo />
-        </FitToWidth>
+        <DevicePreview />
       </div>
     </section>
   );

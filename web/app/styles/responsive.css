@@ -113,7 +113,7 @@
     font-size: clamp(2.7rem, 13vw, 4.4rem);
   }
 
-  .hero .fit {
+  .hero .device-preview {
     margin-top: 40px;
   }
 

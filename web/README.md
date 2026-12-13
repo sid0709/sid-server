@@ -22,10 +22,10 @@ VPS (see `docs/deploy-vps.md`). Nothing here needs a database.
 | `app/layout.tsx`, `app/page.tsx` | document shell (metadata, theme boot script) and the order of the sections |
 | `app/privacy/`, `app/terms/` | the privacy policy (`/privacy/`) and the terms of service (`/terms/`), linked from the footer |
 | `app/styles/` | the stylesheet, split by area (tokens, hero, demo, sections, legal, responsive, ...) and imported by `globals.css` |
-| `components/hero/` | the hero and its scripted agent demo |
+| `components/hero/` | the hero: headline, pitch, background, and the live preview under them |
 | `components/sections/` | one file per page section |
 | `components/legal/` | the frame the policy pages share (header, list of parts, footer) |
-| `components/preview/` | the live previews of Sid for Mac (`mac/`) and iPhone (`phone/`) in the "Try it" section, their sample pages and written answers (`demo.ts`) |
+| `components/preview/` | the live previews of Sid for Mac (`mac/`) and iPhone (`phone/`) shown in the hero and the iPhone section, their sample pages and written answers (`demo.ts`) |
 | `lib/` | small helpers: theme, reduced motion, the `/v1/info` hook, CSS variable helper |
 
 Server components must not import `lib/motion.ts` (a client hook); `lib/css.ts` is the pure helper both sides use.
@@ -41,10 +41,12 @@ Code files stay at or under 500 lines (`AGENTS.md`).
 
 ## Live previews
 
-`components/sections/Preview.tsx` shows Sid for Mac (a 1280 × 800 window) and Sid for iPhone (an iPhone 17 Pro, 402 × 874
-pt) as the apps draw them: sizes, colors and copy are taken from `sid/crates/desktop` (GPUI) and `sid/apps/ios` (SwiftUI),
-and each component names the files it follows. Everything answers clicks, but the previews load nothing: they browse
-sample pages on `.example` hosts, and Sid's answers are written out in `demo.ts`.
+The hero (`components/preview/DevicePreview.tsx`, the "Try it" link) shows Sid for Mac (a 1280 × 800 window) or Sid for
+iPhone (an iPhone 17 Pro, 402 × 874 pt) as the apps draw them, and the iPhone section shows three iPhone screens (new
+tab, tab switcher, Sid's sheet). Sizes, colors and copy are taken from `sid/crates/desktop` (GPUI) and `sid/apps/ios`
+(SwiftUI), and each component names the files it follows. Everything answers clicks, but the previews load nothing: they
+browse sample pages on `.example` hosts, and Sid's answers are written out in `demo.ts`. Do not put drawn, made-up
+browser windows on the page: show these previews instead.
 
 The icons, the Sid mark and the site logos come straight from the Sid repository. After the apps' icons change, run
 `node scripts/preview-assets.mjs` (with `../sid` beside this repository) and commit what it writes to

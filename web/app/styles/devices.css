@@ -1,4 +1,5 @@
-/* iPhone mockups and the developer section. */
+/* The iPhone section's row of phones and their captions (Mobile.tsx; the phones themselves are in preview-phone.css),
+   the small iPhone in the Sync section, and the developer section. */
 
 .phones-row {
   display: grid;
@@ -96,53 +97,6 @@
 
 .phone-url {
   color: var(--text-muted);
-}
-
-.phone-preview {
-  height: 56px;
-  margin-top: 4px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-elev-2);
-}
-
-.picker-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-top: 6px;
-  text-align: center;
-}
-
-.widget-card {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-}
-
-.widget-label {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--accent);
-}
-
-.widget-label.muted {
-  color: var(--text-subtle);
-}
-
-.phone-bottom-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
-.accent-text {
-  font-weight: 600;
-  color: var(--accent);
 }
 
 .phone-caption {
