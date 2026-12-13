@@ -15,7 +15,7 @@ use crate::{
     config::EmailVerification,
     error::{ApiError, ApiResult},
     hub::Event,
-    push::{PushKind, PushTarget},
+    push::{PushKind, PushTarget, Wake},
     state::AppState,
     store::{
         accounts, devices,
@@ -107,7 +107,7 @@ pub async fn post(
     if let Some(push) = push
         && !state.hub.is_online(&auth.account_id, &target)
     {
-        state.push.wake(&push);
+        state.push.wake(&push, Wake::Inbox);
     }
     Ok((StatusCode::CREATED, Json(json!({ "id": id, "seq": seq }))))
 }

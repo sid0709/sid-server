@@ -36,6 +36,13 @@ impl PushKind {
     }
 }
 
+/// Why a device is woken: a sent tab in its inbox, or another device asking for the account key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Wake {
+    Inbox,
+    Join,
+}
+
 /// Where to send a wake-up.
 #[derive(Clone, Debug)]
 pub struct PushTarget {
@@ -48,7 +55,7 @@ pub trait PushProvider: Send + Sync {
     fn kinds(&self) -> Vec<PushKind>;
 
     /// Wakes the device. Returns at once.
-    fn wake(&self, target: &PushTarget);
+    fn wake(&self, target: &PushTarget, reason: Wake);
 }
 
 /// No keys configured: nothing is sent.
@@ -59,7 +66,7 @@ impl PushProvider for NoPush {
         Vec::new()
     }
 
-    fn wake(&self, _target: &PushTarget) {}
+    fn wake(&self, _target: &PushTarget, _reason: Wake) {}
 }
 
 /// The senders the configuration gave: APNs when its key loaded; FCM, when configured, is a stub that counts the
@@ -81,9 +88,9 @@ impl PushProvider for Senders {
         kinds
     }
 
-    fn wake(&self, target: &PushTarget) {
+    fn wake(&self, target: &PushTarget, reason: Wake) {
         match (target.kind, &self.apns) {
-            (PushKind::Apns, Some(apns)) => apns.wake(&target.token),
+            (PushKind::Apns, Some(apns)) => apns.wake(&target.token, reason),
             (kind, _) => tracing::info!(
                 kind = kind.name(),
                 "push wake-up not sent: the provider is not configured or is a stub"

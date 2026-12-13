@@ -5,7 +5,9 @@
 
 pub mod accounts;
 pub mod devices;
+pub mod identities;
 pub mod inbox;
+pub mod joins;
 pub mod records;
 pub mod tokens;
 

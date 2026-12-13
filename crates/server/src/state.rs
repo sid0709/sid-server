@@ -12,6 +12,7 @@ use crate::{
     hub::Hub,
     limits::{Lockouts, RateLimiter},
     mail::Mailer,
+    oidc::Providers,
     push::PushProvider,
     store::accounts::Verifier as PasswordVerifier,
     util::Clock,
@@ -27,6 +28,8 @@ pub struct Inner {
     pub lockouts: Lockouts,
     pub mailer: Arc<dyn Mailer>,
     pub push: Arc<dyn PushProvider>,
+    /// The identity providers that are on, their keys, nonces and sign-up tickets.
+    pub providers: Providers,
     /// Caps how many password hashes run at once (each takes 19 MiB).
     pub hashing: Semaphore,
     /// What an unknown email is checked against, so that the time taken does not tell.

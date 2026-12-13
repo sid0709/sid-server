@@ -91,6 +91,8 @@ pub struct Config {
     pub max_devices_per_account: usize,
     /// How many password hashes may run at once.
     pub hash_concurrency: usize,
+    /// Identity providers (`docs/federated-sign-in.md`): off unless their client ids are set.
+    pub oidc: crate::oidc::OidcConfig,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -239,6 +241,12 @@ impl Config {
             max_streams_per_account: number("SID_MAX_STREAMS_PER_ACCOUNT", 8)? as usize,
             max_devices_per_account: number("SID_MAX_DEVICES_PER_ACCOUNT", 50)? as usize,
             hash_concurrency: number("SID_HASH_CONCURRENCY", 4)?.max(1) as usize,
+            oidc: crate::oidc::OidcConfig {
+                google_client_ids: crate::oidc::OidcConfig::parse_ids(
+                    text("SID_OIDC_GOOGLE_CLIENT_IDS").as_deref(),
+                ),
+                fixed_keys: None,
+            },
         })
     }
 
@@ -317,6 +325,13 @@ mod tests {
         assert_eq!(ok.quota_bytes, 100 * 1024 * 1024);
         assert_eq!(ok.refresh_ttl_seconds, 90 * 86_400);
         assert_eq!(ok.database, DatabaseLocation::File("sid.db".into()));
+        assert!(ok.oidc.google_client_ids.is_empty());
+        let google = config(&[
+            ("SID_TOKEN_SEED", SEED),
+            ("SID_OIDC_GOOGLE_CLIENT_IDS", "web.apps, ios.apps"),
+        ])
+        .unwrap();
+        assert_eq!(google.oidc.google_client_ids, ["web.apps", "ios.apps"]);
     }
 
     #[test]

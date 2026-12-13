@@ -122,6 +122,87 @@ impl ApiError {
         )
     }
 
+    /// An ID token, or the identity it names, was refused (`docs/federated-sign-in.md`).
+    pub fn invalid_identity() -> Self {
+        Self::new(
+            StatusCode::UNAUTHORIZED,
+            "invalid_identity",
+            "the provider's sign-in was refused",
+        )
+    }
+
+    pub fn invalid_ticket() -> Self {
+        Self::new(
+            StatusCode::UNAUTHORIZED,
+            "invalid_ticket",
+            "the sign-up ticket was refused; sign in again",
+        )
+    }
+
+    pub fn identity_taken() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "identity_taken",
+            "the identity belongs to another account",
+        )
+    }
+
+    pub fn keys_exist() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "keys_exist",
+            "the account has its keys already",
+        )
+    }
+
+    pub fn no_keys() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "no_keys",
+            "the account has no keys yet; a device must make them",
+        )
+    }
+
+    pub fn has_password() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "has_password",
+            "the account has a password; use the password's recovery",
+        )
+    }
+
+    pub fn no_password() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "no_password",
+            "the account has no password",
+        )
+    }
+
+    pub fn last_sign_in() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "last_sign_in",
+            "the account would have no way left to sign in",
+        )
+    }
+
+    pub fn already_enrolled() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "already_enrolled",
+            "the device holds the account key already",
+        )
+    }
+
+    pub fn join_closed() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "join_closed",
+            "the request was answered or ran out",
+        )
+    }
+
     pub fn payload_too_large(message: impl Into<String>) -> Self {
         Self::new(StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large", message)
     }

@@ -65,7 +65,11 @@ pub async fn send_verification(State(state): State<AppState>, auth: Auth) -> Api
     if account.verified_at.is_some() {
         return Ok(StatusCode::NO_CONTENT);
     }
-    send_verification_mail(&state, &account.id, &account.email).await;
+    // A provider account's address is the provider's, verified there; one without an address has nothing to verify.
+    let Some(email) = &account.email else {
+        return Err(ApiError::bad_request("the account has no address"));
+    };
+    send_verification_mail(&state, &account.id, email).await;
     Ok(StatusCode::ACCEPTED)
 }
 

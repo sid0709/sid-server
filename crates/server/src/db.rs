@@ -13,7 +13,10 @@ use crate::{
     error::{ApiError, ApiResult},
 };
 
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/001_init.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/001_init.sql"),
+    include_str!("../migrations/002_providers.sql"),
+];
 
 #[derive(Clone)]
 pub struct Db {
@@ -84,11 +87,38 @@ fn owner_only(path: &std::path::Path) {
     let _ = path;
 }
 
+/// Brings the schema up to date. A migration may rebuild a table that others point at (002 does: SQLite cannot drop
+/// NOT NULL), so foreign keys are off while migrations run, as SQLite's documentation prescribes for such changes,
+/// and each migration commits only when `foreign_key_check` finds nothing broken.
 fn migrate(conn: &mut Connection) -> Result<(), rusqlite::Error> {
     let current: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    for (index, sql) in MIGRATIONS.iter().enumerate().skip(current.max(0) as usize) {
+    if current.max(0) as usize >= MIGRATIONS.len() {
+        return Ok(());
+    }
+    conn.pragma_update(None, "foreign_keys", "OFF")?;
+    let result = run_migrations(conn, current.max(0) as usize);
+    conn.pragma_update(None, "foreign_keys", "ON")?;
+    result
+}
+
+fn run_migrations(conn: &mut Connection, from: usize) -> Result<(), rusqlite::Error> {
+    for (index, sql) in MIGRATIONS.iter().enumerate().skip(from) {
         let tx = conn.transaction()?;
         tx.execute_batch(sql)?;
+        let broken = tx
+            .prepare("PRAGMA foreign_key_check")?
+            .query([])?
+            .next()?
+            .is_some();
+        if broken {
+            return Err(rusqlite::Error::SqliteFailure(
+                rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CONSTRAINT),
+                Some(format!(
+                    "migration {} leaves a broken foreign key",
+                    index + 1
+                )),
+            ));
+        }
         tx.pragma_update(None, "user_version", (index + 1) as i64)?;
         tx.commit()?;
     }
@@ -114,12 +144,12 @@ mod tests {
             .lock()
             .unwrap()
             .query_row(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('accounts','devices','records','inbox','heads','refresh_tokens','action_tokens')",
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('accounts','devices','records','inbox','heads','refresh_tokens','action_tokens','identities','join_requests')",
                 [],
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 7);
+        assert_eq!(tables, 9);
     }
 
     #[cfg(unix)]
@@ -153,6 +183,73 @@ mod tests {
         again.backup_to(&copy).unwrap();
         assert!(copy.exists());
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// A database of schema 1 with an account, a device, a session and a record becomes schema 2 with all of them,
+    /// and deleting the account still takes what belongs to it (the rebuilt table kept its foreign keys).
+    #[test]
+    fn schema_1_data_survives_the_move_to_schema_2() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        conn.pragma_update(None, "user_version", 1).unwrap();
+        conn.execute_batch(
+            "INSERT INTO accounts (id, email, created_at, kdf_m, kdf_t, kdf_p, auth_salt, auth_hash, auth_m, auth_t, \
+             auth_p, wrapped_ak, recovery_salt, recovery_hash, recovery_m, recovery_t, recovery_p, recovery_wrapped_ak) \
+             VALUES ('a1', 'kim@example.com', 5, 65536, 3, 1, x'01', x'02', 19456, 2, 1, x'03', x'04', x'05', 19456, 2, \
+             1, x'06');
+             INSERT INTO devices (id, account_id, name, platform, public_key, created_at, last_seen_at) \
+             VALUES ('d1', 'a1', 'Mac', 'macos', x'07', 5, 5);
+             INSERT INTO refresh_tokens (token_hash, family, device_id, account_id, created_at, expires_at) \
+             VALUES (x'08', 'f1', 'd1', 'a1', 5, 9);
+             INSERT INTO records (account_id, collection, id, seq, updated_at, device, deleted, schema, payload, size, \
+             server_time) VALUES ('a1', 'bookmarks', 'r1', 1, 5, 'd1', 0, 1, x'09', 1, 5);",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let version: i64 = conn
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, 2);
+        let foreign_keys: i64 = conn
+            .pragma_query_value(None, "foreign_keys", |row| row.get(0))
+            .unwrap();
+        assert_eq!(foreign_keys, 1);
+        let (email, wrapped, check): (String, Vec<u8>, Option<Vec<u8>>) = conn
+            .query_row(
+                "SELECT email, wrapped_ak, ak_check FROM accounts WHERE id = 'a1'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (email.as_str(), wrapped, check),
+            ("kim@example.com", vec![3], None)
+        );
+        let enrolled: i64 = conn
+            .query_row("SELECT enrolled FROM devices WHERE id = 'd1'", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(enrolled, 1);
+        // A half password is refused by the new table's checks.
+        assert!(
+            conn.execute(
+                "INSERT INTO accounts (id, email, created_at, auth_hash) VALUES ('a2', 'x@example.com', 1, x'01')",
+                [],
+            )
+            .is_err()
+        );
+        conn.execute("DELETE FROM accounts WHERE id = 'a1'", [])
+            .unwrap();
+        for table in ["devices", "refresh_tokens", "records"] {
+            let left: i64 = conn
+                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+            assert_eq!(left, 0, "{table}");
+        }
     }
 
     #[tokio::test]

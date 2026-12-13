@@ -4,6 +4,8 @@ mod accounts;
 mod devices;
 mod events;
 mod inbox;
+mod join;
+mod provider;
 mod sessions;
 mod sync;
 
@@ -81,6 +83,8 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/healthz", get(health))
         .route("/v1/info", get(info))
+        .route("/v1/auth/nonce", post(provider::nonce))
+        .route("/v1/auth/provider", post(provider::sign_in))
         .route("/v1/accounts", post(accounts::register))
         .route("/v1/accounts/prelogin", post(accounts::prelogin))
         .route("/v1/account", get(accounts::show))
@@ -90,6 +94,10 @@ pub fn router(state: AppState) -> Router {
             post(accounts::rotate_recovery_key),
         )
         .route("/v1/account/delete", post(accounts::delete))
+        .route("/v1/account/keys", post(accounts::first_keys))
+        .route("/v1/account/reset-keys", post(accounts::reset_keys))
+        .route("/v1/account/identities", post(accounts::link))
+        .route("/v1/account/identities/{id}", delete(accounts::unlink))
         .route("/v1/account/export", post(accounts::export))
         .route(
             "/v1/account/verification",
@@ -107,6 +115,11 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/sessions/revoke-others", post(sessions::revoke_others))
         .route("/v1/recovery/begin", post(sessions::recovery_begin))
         .route("/v1/recovery/complete", post(sessions::recovery_complete))
+        .route("/v1/recovery/enroll", post(accounts::recovery_enroll))
+        .route("/v1/join", get(join::list).post(join::ask))
+        .route("/v1/join/{id}", get(join::show))
+        .route("/v1/join/{id}/grant", post(join::grant))
+        .route("/v1/join/{id}/deny", post(join::deny))
         .route("/v1/devices", get(devices::list))
         .route(
             "/v1/devices/{id}",
@@ -217,5 +230,6 @@ async fn info(axum::extract::State(state): axum::extract::State<AppState>) -> Js
         },
         "collections": COLLECTIONS,
         "push": state.push.kinds().iter().map(|kind| kind.name()).collect::<Vec<_>>(),
+        "providers": state.providers.names(),
     }))
 }

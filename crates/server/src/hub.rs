@@ -22,6 +22,10 @@ pub enum Event {
     DeviceRemoved { device: String },
     /// The account was deleted: every stream ends.
     AccountDeleted,
+    /// A device without the account key asks for it: the enrolled devices are told.
+    Join { id: String },
+    /// A join request was answered: its device, waiting on it, is told.
+    JoinAnswer { id: String },
 }
 
 struct Entry {

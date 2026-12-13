@@ -6,7 +6,10 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use subtle::ConstantTimeEq;
 
-use super::verify::send_verification_mail;
+use super::{
+    keys::{NewKeys, register_with_identity},
+    verify::send_verification_mail,
+};
 use crate::{
     auth::{ClientAddr, default_scopes, hash_secret, issue_session},
     config::EmailVerification,
@@ -14,7 +17,7 @@ use crate::{
     routes::ApiJson,
     state::AppState,
     store::{
-        accounts::{self, AccountRow},
+        accounts::{self, AccountRow, Password, Recovery},
         devices::{self, DeviceRow},
     },
     util::random_id,
@@ -64,15 +67,33 @@ pub struct RecoveryBody {
 }
 
 #[derive(Deserialize)]
+pub struct TicketBody {
+    ticket: String,
+}
+
+/// A password account (`email`, `auth_key`, `kdf`, `wrapped_ak`, `recovery`), or a provider account (`identity`
+/// with a sign-up ticket, and when an app makes the keys `account_id`, `recovery`, `ak_check` and the device's proof).
+#[derive(Deserialize)]
 pub struct RegisterBody {
-    email: String,
-    auth_key: String,
-    kdf: Kdf,
-    wrapped_ak: String,
-    recovery: RecoveryBody,
+    #[serde(default)]
+    email: Option<String>,
+    #[serde(default)]
+    auth_key: Option<String>,
+    #[serde(default)]
+    kdf: Option<Kdf>,
+    #[serde(default)]
+    wrapped_ak: Option<String>,
+    #[serde(default)]
+    recovery: Option<RecoveryBody>,
     device: DeviceBody,
     #[serde(default)]
     invite: Option<String>,
+    #[serde(default)]
+    identity: Option<TicketBody>,
+    #[serde(default)]
+    account_id: Option<String>,
+    #[serde(default)]
+    ak_check: Option<String>,
 }
 
 /// Whether an insert failed on a uniqueness or key constraint.
@@ -95,16 +116,33 @@ pub async fn register(
             return Err(ApiError::registration_closed());
         }
     }
-    let email = validate::email(&body.email)?;
-    body.kdf.validate()?;
-    let auth_key = validate::bytes(&body.auth_key, 32, "auth_key")?;
-    let wrapped_ak = validate::bytes(&body.wrapped_ak, WRAPPED_KEY_LEN, "wrapped_ak")?;
-    let recovery_auth = validate::bytes(&body.recovery.auth, 32, "recovery.auth")?;
-    let recovery_wrapped = validate::bytes(
-        &body.recovery.wrapped_ak,
-        WRAPPED_KEY_LEN,
-        "recovery.wrapped_ak",
-    )?;
+    if let Some(identity) = &body.identity {
+        let device = body.device.parse()?;
+        let keys = match (&body.recovery, &body.ak_check) {
+            (Some(recovery), Some(check)) => Some(NewKeys::parse(recovery, check)?),
+            (None, None) => None,
+            _ => return Err(ApiError::bad_request("recovery and ak_check go together")),
+        };
+        return register_with_identity(&state, &identity.ticket, body.account_id, keys, device)
+            .await;
+    }
+    let missing = || ApiError::bad_request("email, auth_key, kdf, wrapped_ak and recovery");
+    let (Some(email), Some(auth_key), Some(kdf), Some(wrapped_ak), Some(recovery)) = (
+        &body.email,
+        &body.auth_key,
+        &body.kdf,
+        &body.wrapped_ak,
+        &body.recovery,
+    ) else {
+        return Err(missing());
+    };
+    let email = validate::email(email)?;
+    kdf.validate()?;
+    let auth_key = validate::bytes(auth_key, 32, "auth_key")?;
+    let wrapped_ak = validate::bytes(wrapped_ak, WRAPPED_KEY_LEN, "wrapped_ak")?;
+    let recovery_auth = validate::bytes(&recovery.auth, 32, "recovery.auth")?;
+    let recovery_wrapped =
+        validate::bytes(&recovery.wrapped_ak, WRAPPED_KEY_LEN, "recovery.wrapped_ak")?;
     let device = body.device.parse()?;
 
     let auth = hash_secret(&state, auth_key).await?;
@@ -114,14 +152,19 @@ pub async fn register(
     let family = random_id();
     let row = AccountRow {
         id: account_id.clone(),
-        email: email.clone(),
+        email: Some(email.clone()),
         created_at: now,
         verified_at: None,
-        kdf: (body.kdf.m, body.kdf.t, body.kdf.p),
-        auth,
-        wrapped_ak,
-        recovery,
-        recovery_wrapped_ak: recovery_wrapped,
+        password: Some(Password {
+            kdf: (kdf.m, kdf.t, kdf.p),
+            verifier: auth,
+            wrapped_ak,
+        }),
+        recovery: Some(Recovery {
+            verifier: recovery,
+            wrapped_ak: recovery_wrapped,
+        }),
+        ak_check: None,
         used_bytes: 0,
         quota_bytes: None,
     };
@@ -148,6 +191,7 @@ pub async fn register(
                 last_seen_at: now,
                 push_provider: None,
                 push_token: None,
+                enrolled: true,
             };
             match devices::insert(&tx, &device_row) {
                 Ok(()) => {}
@@ -200,7 +244,8 @@ pub async fn prelogin(
             .db
             .run(move |conn| accounts::by_email(conn, &email))
             .await?
-            .map_or(defaults, |account| Kdf::standard(account.kdf)),
+            .and_then(|account| account.password)
+            .map_or(defaults, |password| Kdf::standard(password.kdf)),
     };
     Ok(Json(json!({ "kdf": kdf })))
 }

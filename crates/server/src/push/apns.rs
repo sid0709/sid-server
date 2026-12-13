@@ -18,7 +18,10 @@ use hyper_util::{
     rt::TokioExecutor,
 };
 
-use super::apns_token::{ProviderToken, TokenError};
+use super::{
+    Wake,
+    apns_token::{ProviderToken, TokenError},
+};
 use crate::config::PushConfig;
 
 const PRODUCTION: &str = "api.push.apple.com";
@@ -26,8 +29,12 @@ const SANDBOX: &str = "api.sandbox.push.apple.com";
 /// What a sent tab's push says. The app's `Localizable.strings` holds the words of both keys (`ios_push_title`,
 /// `ios_push_body`); `sid: inbox` tells the app the push is Sid's.
 const PAYLOAD: &[u8] = br#"{"aps":{"alert":{"title-loc-key":"ios_push_title","loc-key":"ios_push_body"},"sound":"default","content-available":1,"thread-id":"sid.account"},"sid":"inbox"}"#;
-/// Several tabs sent before the person looks show as one notification.
+/// What a join request's push says: another device asks for the account key (`docs/federated-sign-in.md` 4.3). The
+/// app holds the words of `ios_push_join_title` and `ios_push_join_body`; `sid: join` makes it open the approval.
+const JOIN_PAYLOAD: &[u8] = br#"{"aps":{"alert":{"title-loc-key":"ios_push_join_title","loc-key":"ios_push_join_body"},"sound":"default","content-available":1,"thread-id":"sid.account"},"sid":"join"}"#;
+/// Several tabs sent before the person looks show as one notification; so do several join requests.
 const COLLAPSE_ID: &str = "sid-inbox";
+const JOIN_COLLAPSE_ID: &str = "sid-join";
 /// Apple keeps a push this long for a device that is off (the inbox keeps the tab longer).
 const KEEP_SECONDS: u64 = 24 * 60 * 60;
 /// Tokens are remembered as sandbox ones up to this many.
@@ -103,17 +110,28 @@ fn valid_device_token(token: &str) -> bool {
     !token.is_empty() && token.len() <= 200 && token.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-fn request(device: &str, sandbox: bool, jwt: &str, topic: &str, now: u64) -> Request<Full<Bytes>> {
+fn request(
+    device: &str,
+    sandbox: bool,
+    jwt: &str,
+    topic: &str,
+    now: u64,
+    reason: Wake,
+) -> Request<Full<Bytes>> {
     let host = if sandbox { SANDBOX } else { PRODUCTION };
+    let (payload, collapse) = match reason {
+        Wake::Inbox => (PAYLOAD, COLLAPSE_ID),
+        Wake::Join => (JOIN_PAYLOAD, JOIN_COLLAPSE_ID),
+    };
     Request::post(format!("https://{host}/3/device/{device}"))
         .header("authorization", format!("bearer {jwt}"))
         .header("apns-topic", topic)
         .header("apns-push-type", "alert")
         .header("apns-priority", "10")
         .header("apns-expiration", (now + KEEP_SECONDS).to_string())
-        .header("apns-collapse-id", COLLAPSE_ID)
+        .header("apns-collapse-id", collapse)
         .header("content-type", "application/json")
-        .body(Full::new(Bytes::from_static(PAYLOAD)))
+        .body(Full::new(Bytes::from_static(payload)))
         .expect("a request of fixed parts")
 }
 
@@ -157,7 +175,7 @@ impl Apns {
     }
 
     /// Sends the push in the background; returns at once. Outside a Tokio runtime (never in the service) it does nothing.
-    pub fn wake(&self, device: &str) {
+    pub fn wake(&self, device: &str, reason: Wake) {
         if !valid_device_token(device) {
             tracing::warn!("push wake-up not sent: the APNs token is not hex");
             return;
@@ -166,12 +184,12 @@ impl Apns {
             return;
         };
         let (inner, device) = (Arc::clone(&self.inner), device.to_owned());
-        runtime.spawn(async move { inner.deliver(&device).await });
+        runtime.spawn(async move { inner.deliver(&device, reason).await });
     }
 }
 
 impl Inner {
-    async fn deliver(&self, device: &str) {
+    async fn deliver(&self, device: &str, reason: Wake) {
         let mut sandbox = self
             .sandbox_tokens
             .lock()
@@ -190,7 +208,7 @@ impl Inner {
                 .map_or(0, |time| time.as_secs());
             let answer = match self
                 .client
-                .request(request(device, sandbox, &jwt, &self.topic, now))
+                .request(request(device, sandbox, &jwt, &self.topic, now, reason))
                 .await
             {
                 Ok(response) => {
@@ -271,7 +289,7 @@ mod tests {
 
     #[test]
     fn a_push_says_nothing_of_the_tab() {
-        let push = request("a1b2", false, "jwt", "org.sid.browser", 1_000);
+        let push = request("a1b2", false, "jwt", "org.sid.browser", 1_000, Wake::Inbox);
         assert_eq!(push.uri(), "https://api.push.apple.com/3/device/a1b2");
         let header = |name: &str| push.headers()[name].to_str().unwrap().to_owned();
         assert_eq!(header("authorization"), "bearer jwt");
@@ -281,12 +299,20 @@ mod tests {
             header("apns-expiration"),
             (1_000 + KEEP_SECONDS).to_string()
         );
-        let sandbox = request("a1b2", true, "jwt", "t", 0);
+        assert_eq!(header("apns-collapse-id"), COLLAPSE_ID);
+        let sandbox = request("a1b2", true, "jwt", "t", 0, Wake::Inbox);
         assert_eq!(sandbox.uri().host(), Some(SANDBOX));
         let payload: serde_json::Value = serde_json::from_slice(PAYLOAD).unwrap();
         assert_eq!(payload["sid"], "inbox");
         assert_eq!(payload["aps"]["alert"]["loc-key"], "ios_push_body");
         assert_eq!(payload["aps"]["content-available"], 1);
+        assert_eq!(payload.as_object().unwrap().len(), 2);
+        // A join request's push names no device and carries no key.
+        let join = request("a1b2", false, "jwt", "t", 0, Wake::Join);
+        assert_eq!(join.headers()["apns-collapse-id"], JOIN_COLLAPSE_ID);
+        let payload: serde_json::Value = serde_json::from_slice(JOIN_PAYLOAD).unwrap();
+        assert_eq!(payload["sid"], "join");
+        assert_eq!(payload["aps"]["alert"]["loc-key"], "ios_push_join_body");
         assert_eq!(payload.as_object().unwrap().len(), 2);
     }
 

@@ -11,12 +11,13 @@ use super::{
 };
 use crate::{
     auth::{
-        ALL_SCOPES, Auth, ClientAddr, default_scopes, hash_secret, issue_session, verify_secret,
+        ALL_SCOPES, Auth, ClientAddr, allowed_scopes, default_scopes, hash_secret, issue_session,
+        verify_secret,
     },
     error::{ApiError, ApiResult},
     state::AppState,
     store::{
-        accounts::{self, AccountRow},
+        accounts::{self, AccountRow, Password},
         devices::{self, DeviceRow},
         tokens,
     },
@@ -31,15 +32,25 @@ pub struct LoginBody {
     device: DeviceBody,
 }
 
-/// Registers the device of a sign-in, or recognizes one this client used before (same account, same key).
-fn enter_device(
+/// The device a sign-in brought: its row as it is now, and whether it is new.
+pub struct Entered {
+    pub row: DeviceRow,
+    pub new_device: bool,
+}
+
+/// Registers the device of a sign-in, or recognizes one this client used before (same account, same key). A sign-in
+/// that gives the device the account key (a password's) enrolls it; a provider's sign-in leaves a new device pending
+/// and a known one as it was.
+pub fn enter_device(
     tx: &rusqlite::Transaction<'_>,
     state: &AppState,
     account: &str,
     device: ParsedDevice,
+    holds_key: bool,
     now: u64,
-) -> ApiResult<(String, bool)> {
-    match devices::get(tx, &device.id)? {
+) -> ApiResult<Entered> {
+    let id = device.id.clone();
+    let new_device = match devices::get(tx, &device.id)? {
         Some(existing)
             if existing.account_id == account && existing.public_key == device.public_key =>
         {
@@ -51,9 +62,12 @@ fn enter_device(
                 device.key_proof.as_deref(),
                 now,
             )?;
-            Ok((device.id, false))
+            if holds_key {
+                devices::enroll(tx, &device.id, None)?;
+            }
+            false
         }
-        Some(_) => Err(ApiError::device_exists()),
+        Some(_) => return Err(ApiError::device_exists()),
         None => {
             if devices::count(tx, account)? >= state.config.max_devices_per_account {
                 return Err(ApiError::device_limit());
@@ -69,32 +83,37 @@ fn enter_device(
                 last_seen_at: now,
                 push_provider: None,
                 push_token: None,
+                enrolled: holds_key,
             };
             match devices::insert(tx, &row) {
-                Ok(()) => Ok((device.id, true)),
-                Err(error) if is_constraint(&error) => Err(ApiError::device_exists()),
-                Err(error) => Err(error.into()),
+                Ok(()) => true,
+                Err(error) if is_constraint(&error) => return Err(ApiError::device_exists()),
+                Err(error) => return Err(error.into()),
             }
         }
-    }
+    };
+    let row = devices::get(tx, &id)?.ok_or_else(|| ApiError::internal("device vanished"))?;
+    Ok(Entered { row, new_device })
 }
 
+/// The answer to a password sign-in (or a recovery, which sets a password): the account's password wrap of the key.
 fn sign_in_answer(
     account: &AccountRow,
+    password: &Password,
     device_id: &str,
     session: &crate::auth::SessionJson,
     new_device: bool,
 ) -> Value {
-    let (m, t, p) = account.kdf;
     json!({
         "account_id": account.id,
         "device_id": device_id,
         "session": session,
         "email": account.email,
-        "kdf": Kdf::standard((m, t, p)),
-        "wrapped_ak": encode(&account.wrapped_ak),
+        "kdf": Kdf::standard(password.kdf),
+        "wrapped_ak": encode(&password.wrapped_ak),
         "verified": account.verified_at.is_some(),
         "new_device": new_device,
+        "ak_check": account.ak_check.as_ref().map(encode),
     })
 }
 
@@ -119,11 +138,13 @@ pub async fn login(
         .db
         .run(move |conn| accounts::by_email(conn, &lookup))
         .await?;
-    let verifier = account
+    // An account without a password (a provider's) is checked against the dummy, like an unknown address.
+    let password = account.as_ref().and_then(|row| row.password.clone());
+    let verifier = password
         .as_ref()
-        .map_or_else(|| state.dummy.clone(), |row| row.auth.clone());
+        .map_or_else(|| state.dummy.clone(), |password| password.verifier.clone());
     let matches = verify_secret(&state, auth_key, verifier).await?;
-    let Some(account) = account.filter(|_| matches) else {
+    let (Some(account), Some(password)) = (account.filter(|_| matches), password) else {
         state.lockouts.failure(&email, now);
         return Err(ApiError::invalid_credentials());
     };
@@ -137,15 +158,23 @@ pub async fn login(
         .db
         .run(move |conn| {
             let tx = conn.transaction()?;
-            let (device_id, new_device) = enter_device(&tx, &shared, &account.id, device, now)?;
-            let session =
-                issue_session(&tx, &shared, &account.id, &device_id, &family, &scopes, now)?;
+            let entered = enter_device(&tx, &shared, &account.id, device, true, now)?;
+            let session = issue_session(
+                &tx,
+                &shared,
+                &account.id,
+                &entered.row.id,
+                &family,
+                &scopes,
+                now,
+            )?;
             tx.commit()?;
-            Ok((device_id, session, new_device))
+            Ok((entered.row.id, session, entered.new_device))
         })
         .await?;
     Ok(Json(sign_in_answer(
         &for_answer,
+        &password,
         &device_id,
         &session,
         new_device,
@@ -171,8 +200,8 @@ pub async fn refresh(
     ApiJson(body): ApiJson<RefreshBody>,
 ) -> ApiResult<Json<Value>> {
     state.rate(&format!("refresh:{address}"), 60, 60)?;
-    let scopes = match body.scopes {
-        None => default_scopes(),
+    let asked = match body.scopes {
+        None => None,
         Some(scopes) => {
             if scopes.is_empty()
                 || scopes
@@ -181,7 +210,7 @@ pub async fn refresh(
             {
                 return Err(ApiError::bad_request("scopes"));
             }
-            scopes
+            Some(scopes)
         }
     };
     let token = decode_exact(&body.refresh_token, 32).ok_or_else(ApiError::invalid_refresh)?;
@@ -209,6 +238,22 @@ pub async fn refresh(
                     devices::remove(&tx, &row.account_id, std::slice::from_ref(&row.device_id))?;
                 tx.commit()?;
                 return Ok(Refreshed::Reuse(removal, row.account_id));
+            }
+            // What the device may hold now (a device that was granted the key since gets the rest), and of that what
+            // was asked for.
+            let device =
+                devices::get(&tx, &row.device_id)?.ok_or_else(ApiError::invalid_refresh)?;
+            let allowed = allowed_scopes(&device);
+            let scopes: Vec<String> = match &asked {
+                None => allowed,
+                Some(asked) => asked
+                    .iter()
+                    .filter(|scope| allowed.contains(scope))
+                    .cloned()
+                    .collect(),
+            };
+            if scopes.is_empty() {
+                return Err(ApiError::forbidden());
             }
             tokens::mark_used(&tx, &hash, now)?;
             let session = issue_session(
@@ -295,11 +340,12 @@ pub async fn recovery_begin(
         .db
         .run(move |conn| accounts::by_email(conn, &lookup))
         .await?;
-    let verifier = account
+    let recovery = account.as_ref().and_then(|row| row.recovery.clone());
+    let verifier = recovery
         .as_ref()
-        .map_or_else(|| state.dummy.clone(), |row| row.recovery.clone());
+        .map_or_else(|| state.dummy.clone(), |recovery| recovery.verifier.clone());
     let matches = verify_secret(&state, secret, verifier).await?;
-    let Some(account) = account.filter(|_| matches) else {
+    let (Some(account), Some(recovery)) = (account.filter(|_| matches), recovery) else {
         state.lockouts.failure(&lock_key, now);
         return Err(ApiError::invalid_credentials());
     };
@@ -320,7 +366,7 @@ pub async fn recovery_begin(
         .await?;
     Ok(Json(json!({
         "recovery_session": encode(session),
-        "wrapped_ak": encode(&account.recovery_wrapped_ak),
+        "wrapped_ak": encode(&recovery.wrapped_ak),
         "expires_at": expires_at,
     })))
 }
@@ -349,21 +395,28 @@ pub async fn recovery_complete(
     let device = body.device.parse()?;
     let kdf = (body.kdf.m, body.kdf.t, body.kdf.p);
     let now = state.clock.now();
-    let verifier = hash_secret(&state, new_key).await?;
+    let password = Password {
+        kdf,
+        verifier: hash_secret(&state, new_key).await?,
+        wrapped_ak: wrapped,
+    };
     let family = random_id();
     let scopes = default_scopes();
     let shared = state.clone();
+    let for_answer = password.clone();
     let (account, device_id, session, removal) = state
         .db
         .run(move |conn| {
             let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
             let account_id = tokens::take_action(&tx, &hash, "recovery", now)?
                 .ok_or_else(ApiError::invalid_credentials)?;
-            accounts::set_password(&tx, &account_id, kdf, &verifier, &wrapped)?;
+            accounts::set_password(&tx, &account_id, &password)?;
             // Whoever held the old password or a session no longer does: every device goes, this one comes in.
             let all = devices::ids_except(&tx, &account_id, None)?;
             let removal = devices::remove(&tx, &account_id, &all)?;
-            let (device_id, _) = enter_device(&tx, &shared, &account_id, device, now)?;
+            let device_id = enter_device(&tx, &shared, &account_id, device, true, now)?
+                .row
+                .id;
             let session =
                 issue_session(&tx, &shared, &account_id, &device_id, &family, &scopes, now)?;
             let account = accounts::by_id(&tx, &account_id)?
@@ -373,5 +426,11 @@ pub async fn recovery_complete(
         })
         .await?;
     announce_removal(&state, &account.id, &removal);
-    Ok(Json(sign_in_answer(&account, &device_id, &session, true)))
+    Ok(Json(sign_in_answer(
+        &account,
+        &for_answer,
+        &device_id,
+        &session,
+        true,
+    )))
 }

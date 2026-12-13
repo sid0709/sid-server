@@ -15,7 +15,11 @@ use subtle::ConstantTimeEq;
 use crate::{
     error::{ApiError, ApiResult},
     state::AppState,
-    store::{accounts::Verifier, devices, tokens},
+    store::{
+        accounts::Verifier,
+        devices::{self, DeviceRow},
+        tokens,
+    },
     util::{encode, random_bytes, sha256},
 };
 
@@ -23,14 +27,37 @@ use crate::{
 /// slow derivation on the client.
 pub const VERIFIER_PARAMS: (u32, u32, u32) = (19_456, 2, 1);
 
-/// The scopes a session may carry.
-pub const ALL_SCOPES: [&str; 5] = [
+/// The scopes of a device that holds the account key.
+pub const ENROLLED_SCOPES: [&str; 5] = [
     scope::ACCOUNT,
     scope::SYNC,
     scope::INBOX,
     scope::ALIAS,
     scope::RELAY,
 ];
+
+/// Every scope a session may carry.
+pub const ALL_SCOPES: [&str; 6] = [
+    scope::ACCOUNT,
+    scope::SYNC,
+    scope::INBOX,
+    scope::ALIAS,
+    scope::RELAY,
+    scope::JOIN,
+];
+
+/// What a device may hold: everything once it holds the account key; before that, managing the account and (an app,
+/// not the website, which never holds keys) getting the key (`docs/federated-sign-in.md` 5).
+pub fn allowed_scopes(device: &DeviceRow) -> Vec<String> {
+    let scopes: &[&str] = if device.enrolled {
+        &ENROLLED_SCOPES
+    } else if device.platform == "web" {
+        &[scope::ACCOUNT]
+    } else {
+        &[scope::ACCOUNT, scope::JOIN]
+    };
+    scopes.iter().map(|scope| (*scope).to_owned()).collect()
+}
 
 fn argon2id(secret: &[u8], salt: &[u8], (m, t, p): (u32, u32, u32)) -> Option<[u8; 32]> {
     let params = Params::new(m, t, p, Some(32)).ok()?;
@@ -158,17 +185,22 @@ pub fn access_token(
 }
 
 pub fn default_scopes() -> Vec<String> {
-    ALL_SCOPES.iter().map(|scope| (*scope).to_owned()).collect()
+    ENROLLED_SCOPES
+        .iter()
+        .map(|scope| (*scope).to_owned())
+        .collect()
 }
 
 /// The account and device a request's access token names. The device must still exist: removing it ends its
-/// sessions at once.
+/// sessions at once. The scopes are the token's, cut to what the device may hold now.
 #[derive(Clone, Debug)]
 pub struct Auth {
     pub account_id: String,
     pub device_id: String,
     pub scopes: Vec<String>,
     pub expires_at: u64,
+    /// Whether the device holds the account key.
+    pub enrolled: bool,
 }
 
 impl Auth {
@@ -197,21 +229,27 @@ impl FromRequestParts<AppState> for Auth {
             .verify(token, now)
             .map_err(|_| ApiError::unauthorized())?;
         let (account, device) = (claims.sub.clone(), claims.dev.clone());
-        state
+        let row = state
             .db
             .run(move |conn| match devices::get(conn, &device)? {
                 Some(row) if row.account_id == account => {
                     devices::touch(conn, &device, now)?;
-                    Ok(())
+                    Ok(row)
                 }
                 _ => Err(ApiError::unauthorized()),
             })
             .await?;
+        let allowed = allowed_scopes(&row);
         Ok(Self {
             account_id: claims.sub,
             device_id: claims.dev,
-            scopes: claims.scp,
+            scopes: claims
+                .scp
+                .into_iter()
+                .filter(|scope| allowed.contains(scope))
+                .collect(),
             expires_at: claims.exp,
+            enrolled: row.enrolled,
         })
     }
 }

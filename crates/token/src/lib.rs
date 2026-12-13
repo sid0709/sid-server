@@ -41,6 +41,9 @@ pub mod scope {
     pub const ALIAS: &str = "alias";
     /// The IP-protection relay.
     pub const RELAY: &str = "relay";
+    /// What a device that does not hold the account key yet may do: ask an enrolled device for it, or unlock it with
+    /// the recovery key (`docs/federated-sign-in.md`).
+    pub const JOIN: &str = "join";
 }
 
 /// What a token says.

@@ -85,7 +85,12 @@ pub fn device_name(text: &str) -> ApiResult<String> {
 }
 
 pub fn platform(text: &str) -> ApiResult<String> {
-    if ["macos", "windows", "linux", "ios", "android", "other"].contains(&text) {
+    // `web` is the website: it manages the account and never holds keys.
+    if [
+        "macos", "windows", "linux", "ios", "android", "web", "other",
+    ]
+    .contains(&text)
+    {
         Ok(text.to_owned())
     } else {
         Err(ApiError::bad_request("platform"))

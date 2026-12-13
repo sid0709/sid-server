@@ -12,6 +12,7 @@ pub mod hub;
 pub mod limits;
 pub mod mail;
 pub mod maintenance;
+pub mod oidc;
 pub mod push;
 pub mod routes;
 pub mod state;
@@ -45,6 +46,8 @@ pub enum StartupError {
     Token(#[from] sid_token::TokenError),
     #[error("{0}")]
     Io(#[from] std::io::Error),
+    #[error("{0}")]
+    Providers(#[from] oidc::KeyError),
 }
 
 /// The state of a service built from `config`.
@@ -65,6 +68,7 @@ pub fn build_state_with(
     let verifier = Verifier::from_public_key(signer.public_key())?;
     let hashing = tokio::sync::Semaphore::new(config.hash_concurrency);
     let (shutdown, _) = watch::channel(false);
+    let providers = oidc::Providers::from_config(&config.oidc)?;
     Ok(AppState(Arc::new(Inner {
         db,
         signer,
@@ -74,6 +78,7 @@ pub fn build_state_with(
         lockouts: Lockouts::default(),
         mailer,
         push,
+        providers,
         hashing,
         dummy: auth::dummy_verifier(),
         clock: util::Clock::default(),

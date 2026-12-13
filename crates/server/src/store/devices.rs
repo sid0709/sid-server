@@ -17,9 +17,12 @@ pub struct DeviceRow {
     pub last_seen_at: u64,
     pub push_provider: Option<String>,
     pub push_token: Option<String>,
+    /// Whether the device holds the account key (signed in with a password, made the keys, or was granted them). Only
+    /// such a device gets the `sync`, `inbox`, `alias` and `relay` scopes.
+    pub enrolled: bool,
 }
 
-const COLUMNS: &str = "id, account_id, name, platform, public_key, key_proof, created_at, last_seen_at, push_provider, push_token";
+const COLUMNS: &str = "id, account_id, name, platform, public_key, key_proof, created_at, last_seen_at, push_provider, push_token, enrolled";
 
 fn read(row: &Row<'_>) -> rusqlite::Result<DeviceRow> {
     Ok(DeviceRow {
@@ -33,6 +36,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<DeviceRow> {
         last_seen_at: from_db(row.get(7)?),
         push_provider: row.get(8)?,
         push_token: row.get(9)?,
+        enrolled: row.get::<_, i64>(10)? != 0,
     })
 }
 
@@ -75,8 +79,8 @@ pub fn count(conn: &Connection, account: &str) -> ApiResult<usize> {
 
 pub fn insert(tx: &Transaction<'_>, device: &DeviceRow) -> rusqlite::Result<()> {
     tx.execute(
-        "INSERT INTO devices (id, account_id, name, platform, public_key, key_proof, created_at, last_seen_at) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+        "INSERT INTO devices (id, account_id, name, platform, public_key, key_proof, created_at, last_seen_at, enrolled) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8)",
         params![
             device.id,
             device.account_id,
@@ -84,7 +88,8 @@ pub fn insert(tx: &Transaction<'_>, device: &DeviceRow) -> rusqlite::Result<()> 
             device.platform,
             device.public_key,
             device.key_proof,
-            db_int(device.created_at)
+            db_int(device.created_at),
+            device.enrolled
         ],
     )?;
     Ok(())
@@ -103,6 +108,16 @@ pub fn refresh_on_login(
         "UPDATE devices SET name = ?2, platform = ?3, last_seen_at = ?4, \
          key_proof = COALESCE(?5, key_proof) WHERE id = ?1",
         params![id, name, platform, db_int(now), key_proof],
+    )?;
+    Ok(())
+}
+
+/// The device now holds the account key: with the key proof an enrolled device made for it (a grant), or none yet
+/// (the device sets its own with `PATCH /v1/devices/{id}`).
+pub fn enroll(tx: &Transaction<'_>, id: &str, proof: Option<&[u8]>) -> rusqlite::Result<()> {
+    tx.execute(
+        "UPDATE devices SET enrolled = 1, key_proof = COALESCE(?2, key_proof) WHERE id = ?1",
+        params![id, proof],
     )?;
     Ok(())
 }
