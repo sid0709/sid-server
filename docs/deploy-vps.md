@@ -43,7 +43,7 @@ The repository is public. The two deploy workflows run on pushes to `main` and m
 ## The pipeline
 
 ```
-branch / pull request            push to main (service changed)            push to main (web/ changed)
+pull request into main           push to main (service changed)            push to main (web/ changed)
   ci.yml                           deploy.yml                                deploy-site.yml
    rust: fmt, clippy, tests,        checks   = ci.yml, the same jobs          build: typecheck, build, tar.gz
          smoke test of the binary   build    = release binary + smoke test    deploy: upload, swap `current`,

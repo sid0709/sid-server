@@ -1,12 +1,11 @@
 name: CI
 
-# The checks every change has to pass. They run on pull requests and on pushes to any branch, and deploy.yml calls this
-# same workflow before it builds anything for production, so what a pull request proved is exactly what main must prove.
-# Nothing here can reach the VPS or its secrets.
+# The checks every change has to pass. They run on pull requests into main, and deploy.yml calls this same workflow
+# before it builds anything for production, so what a pull request proved is exactly what main must prove. Pushing
+# another branch runs nothing. Nothing here can reach the VPS or its secrets.
 on:
   pull_request:
-  push:
-    branches-ignore: [main]
+    branches: [main]
   workflow_call:
 
 permissions:
