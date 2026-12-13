@@ -10,7 +10,8 @@ export default function Footer() {
       <div className="container footer-inner">
         <span className="footer-brand">Sid Browser</span>
         <span>No analytics. No remote collection.</span>
-        <nav className="footer-links" aria-label="Policies and contact">
+        <nav className="footer-links" aria-label="Account, policies and contact">
+          <a href="/account/">Account</a>
           <a href="/privacy/">Privacy</a>
           <a href="/terms/">Terms</a>
           <a href="mailto:sid@acornapply.com">Contact</a>

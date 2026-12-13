@@ -71,6 +71,7 @@
 
 @media (max-width: 900px) {
   .nav-links,
+  .nav-account,
   .nav-download {
     display: none;
   }

@@ -65,6 +65,9 @@ export default function Header() {
             <kbd>{shortcut}</kbd>
           </button>
           <ThemeButton />
+          <a href="/account/" className="btn btn-secondary btn-sm nav-account">
+            Sign in
+          </a>
           <a href="#download" className="btn btn-primary btn-sm nav-download">
             Download
           </a>
@@ -103,6 +106,9 @@ export default function Header() {
             </li>
           ))}
         </ul>
+        <a href="/account/" className="btn btn-secondary" style={{ width: "100%" }}>
+          Sign in or create an account
+        </a>
         <a href="#download" className="btn btn-primary" style={{ width: "100%" }} onClick={() => setMenuOpen(false)}>
           Download
         </a>

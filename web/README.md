@@ -20,6 +20,8 @@ VPS (see `docs/deploy-vps.md`). Nothing here needs a database.
 | Path | Holds |
 |---|---|
 | `app/layout.tsx`, `app/page.tsx` | document shell (metadata, theme boot script) and the order of the sections |
+| `app/account/`, `components/account/`, `lib/account/` | the account page (`/account/`): create an account, sign in, recovery key, devices, sign out, delete |
+| `public/sid-account/` | Sid's account key code as WebAssembly (`sid-account.wasm`, built from the Sid repository), the worker that runs it, and `BUILD.json` |
 | `app/privacy/`, `app/terms/` | the privacy policy (`/privacy/`) and the terms of service (`/terms/`), linked from the footer |
 | `app/styles/` | the stylesheet, split by area (tokens, hero, demo, sections, legal, responsive, ...) and imported by `globals.css` |
 | `components/hero/` | the hero: headline, pitch, background, and the live preview under them |
@@ -51,3 +53,21 @@ browser windows on the page: show these previews instead.
 The icons, the Sid mark and the site logos come straight from the Sid repository. After the apps' icons change, run
 `node scripts/preview-assets.mjs` (with `../sid` beside this repository) and commit what it writes to
 `components/preview/data/` and `public/preview/`. When the apps' layout changes, change the matching preview component.
+
+## Account page
+
+`/account/` lets people create a Sid account or sign in without the app. The keys are made in the browser by Sid's own
+code: `public/sid-account/sid-account.wasm` is the Sid repository's `crates/account-web` (the apps' `account::crypto`)
+compiled to WebAssembly, run off the page's thread by `public/sid-account/worker.js`. The password goes into the module
+and never into a request; the page sends what the module hands it (`lib/account/flows.ts`, in the order of
+`docs/protocol.md`). A session made here is narrowed to the `account` scope at once and kept in the tab's
+sessionStorage, so the website can manage the account and its devices but never read synced data.
+
+After the account crate changes in Sid, rebuild the module with `node scripts/account-wasm.mjs` (Sid beside this
+repository, the `wasm32-unknown-unknown` target installed) and commit `public/sid-account/`; `BUILD.json` names the Sid
+commit and the file's SHA-256. `interop/tests/web_account.rs` sends the module's requests to the real service and opens
+the result with the app's library.
+
+The page needs `'wasm-unsafe-eval'` in the site's Content-Security-Policy (`deploy/vps/nginx-browser-routes.conf`).
+That header is installed by `deploy/vps/bootstrap.sh`, not by the site's deploy: after changing it, run bootstrap
+again on the VPS (`docs/deploy-vps.md`). Until then the page says the key code cannot run and points to the app.

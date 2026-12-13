@@ -82,7 +82,7 @@ export default function PrivacyPage() {
           <a href="mailto:sid@acornapply.com">sid@acornapply.com</a>.
         </>
       }
-      updated={{ iso: "2026-12-12", text: "12 December 2026" }}
+      updated={{ iso: "2026-12-13", text: "13 December 2026" }}
       toc={Object.entries(parts)}
     >
       <div className="legal-summary">
@@ -91,7 +91,7 @@ export default function PrivacyPage() {
           <li>Sid works without an account. Without one, nothing about you or what you browse is sent to us.</li>
           <li>With a Sid account, what you sync is encrypted on your device with keys we never have. We cannot read it.</li>
           <li>No ads, no trackers, no analytics. We do not sell data or share it for marketing.</li>
-          <li>You can delete your account in the app at any time, and the server erases it at once.</li>
+          <li>You can delete your account in the app or on the account page at any time, and the server erases it at once.</li>
         </ul>
       </div>
 
@@ -145,8 +145,9 @@ export default function PrivacyPage() {
 
       <Part id="account" title={parts.account}>
         <p>
-          A Sid account is optional. It lets your devices sync and send tabs to each other. You can create one only in
-          the Sid app, because the keys that protect your data are made there. Our account service runs on our server at
+          A Sid account is optional. It lets your devices sync and send tabs to each other. You can create one in the
+          Sid app or on this website&apos;s account page (<a href="/account/">/account/</a>); either way the keys that
+          protect your data are made on your device. Our account service runs on our server at
           browser.acornapply.com; if you point Sid at another account server, whoever runs that server holds your
           account instead of us.
         </p>
@@ -218,7 +219,7 @@ export default function PrivacyPage() {
           <li>Removing a device, or signing out on it, deletes its sessions, its open tabs and the tabs waiting for it.</li>
           <li>
             To delete your account, open <strong>Settings &gt; Sid Account &gt; Delete account</strong> in Sid on any of
-            your devices. The server erases the account, its devices and everything stored for it at once. We keep no
+            your devices, or sign in on the <a href="/account/">account page</a> and choose Delete account. The server erases the account, its devices and everything stored for it at once. We keep no
             backups of the database today; if that changes, this page will say how long a backup can hold deleted data.
           </li>
           <li>
@@ -258,6 +259,15 @@ export default function PrivacyPage() {
           This website sets no cookies and runs no analytics or third-party scripts; its fonts come from the site itself.
           The page asks the account service on the same server whether it is up (<code>/v1/info</code>). If you switch
           between light and dark, the choice is saved in your browser only. Our web server keeps no access log.
+        </p>
+        <p>
+          The account page runs Sid&apos;s own key code in your browser (the same code as the apps, built from Sid&apos;s
+          source). Your password is turned into keys there and is never sent; the service receives only the key that
+          proves it, as with the apps. While you are signed in, the page keeps a session in this browser tab only
+          (sessionStorage), limited to managing the account: it cannot read or change what you sync. The website appears
+          in your device list as &ldquo;Sid website&rdquo; until you sign out, which removes it. Unlike the installed
+          app, a web page is code our server sends each time you open it, so it is only as trustworthy as the server; if
+          you prefer, create and manage your account in the app.
         </p>
       </Part>
 

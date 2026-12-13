@@ -1,0 +1,8 @@
+{
+  "crate": "crates/account-web",
+  "sid_version": "1.35.0",
+  "sid_commit": "2a2bdeab6ff44a79571debd3c354870ed5fb6a63",
+  "sid_dirty": false,
+  "sha256": "1828cbb4d05a3a30a7b9f3b9ee2ec9fc3d5e00f4df5ab5ed0adbeffadedac079",
+  "bytes": 462963
+}
