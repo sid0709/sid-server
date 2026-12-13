@@ -233,10 +233,12 @@ pub async fn show(
     Path(id): Path<String>,
     ApiQuery(query): ApiQuery<WaitQuery>,
 ) -> ApiResult<Json<Value>> {
+    // The asking device reads its answer with the session it has: once granted, the device holds the key and its
+    // scopes are an enrolled device's, without `join`. Who may read at all is `load`'s to say.
     if !auth
         .scopes
         .iter()
-        .any(|have| have == scope::JOIN || have == scope::SYNC)
+        .any(|have| have == scope::JOIN || have == scope::SYNC || have == scope::ACCOUNT)
     {
         return Err(ApiError::forbidden());
     }

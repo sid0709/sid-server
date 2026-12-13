@@ -15,7 +15,7 @@ account = { path = "../../sid/crates/account" }
 account-web = { path = "../../sid/crates/account-web" }
 rusqlite = { version = "0.43", features = ["bundled"] }
 serde_json = "1"
-sid-server = { path = "../crates/server" }
+sid-server = { path = "../crates/server", features = ["testing"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net"] }
 ureq = "3.5"
 
