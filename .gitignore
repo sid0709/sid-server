@@ -11,4 +11,5 @@
 *.p8
 *.p12
 *.pem
-.env
+.env/secrets/
+client_secret_*.json
