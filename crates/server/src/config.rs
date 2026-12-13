@@ -99,6 +99,31 @@ pub struct Config {
 #[error("{0}")]
 pub struct ConfigError(pub String);
 
+/// Sid's Sign in with Apple key: the team, the key's id and the file Apple gave, all three or none. The file is read
+/// once, at start (it must be readable by the service's user).
+fn apple_key(
+    team: Option<String>,
+    key_id: Option<String>,
+    file: Option<String>,
+) -> Result<Option<crate::oidc::AppleKeyConfig>, ConfigError> {
+    match (team, key_id, file) {
+        (None, None, None) => Ok(None),
+        (Some(team_id), Some(key_id), Some(file)) => {
+            let pem = std::fs::read_to_string(&file)
+                .map(zeroize::Zeroizing::new)
+                .map_err(|_| invalid("SID_APPLE_KEY_FILE", "cannot be read"))?;
+            Ok(Some(crate::oidc::AppleKeyConfig {
+                team_id,
+                key_id,
+                pem,
+            }))
+        }
+        _ => Err(ConfigError(
+            "SID_APPLE_TEAM_ID, SID_APPLE_KEY_ID and SID_APPLE_KEY_FILE go together".into(),
+        )),
+    }
+}
+
 fn invalid(name: &str, why: &str) -> ConfigError {
     ConfigError(format!("{name}: {why}"))
 }
@@ -245,6 +270,15 @@ impl Config {
                 google_client_ids: crate::oidc::OidcConfig::parse_ids(
                     text("SID_OIDC_GOOGLE_CLIENT_IDS").as_deref(),
                 ),
+                apple_client_ids: crate::oidc::OidcConfig::parse_ids(
+                    text("SID_OIDC_APPLE_CLIENT_IDS").as_deref(),
+                ),
+                apple_key: apple_key(
+                    text("SID_APPLE_TEAM_ID"),
+                    text("SID_APPLE_KEY_ID"),
+                    text("SID_APPLE_KEY_FILE"),
+                )?,
+                apple_base: None,
                 fixed_keys: None,
             },
         })
@@ -332,6 +366,26 @@ mod tests {
         ])
         .unwrap();
         assert_eq!(google.oidc.google_client_ids, ["web.apps", "ios.apps"]);
+        let apple = config(&[
+            ("SID_TOKEN_SEED", SEED),
+            ("SID_OIDC_APPLE_CLIENT_IDS", "org.sid.browser"),
+        ])
+        .unwrap();
+        assert_eq!(apple.oidc.apple_client_ids, ["org.sid.browser"]);
+        assert!(apple.oidc.apple_key.is_none());
+        // The key's three settings come together, and its file must be there.
+        let half = config(&[
+            ("SID_TOKEN_SEED", SEED),
+            ("SID_APPLE_TEAM_ID", "TEAM123456"),
+        ]);
+        assert!(half.is_err());
+        let missing = config(&[
+            ("SID_TOKEN_SEED", SEED),
+            ("SID_APPLE_TEAM_ID", "TEAM123456"),
+            ("SID_APPLE_KEY_ID", "KEY1234567"),
+            ("SID_APPLE_KEY_FILE", "/nonexistent/AuthKey.p8"),
+        ]);
+        assert!(missing.is_err());
     }
 
     #[test]

@@ -17,6 +17,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_init.sql"),
     include_str!("../migrations/002_providers.sql"),
     include_str!("../migrations/003_deletions.sql"),
+    include_str!("../migrations/004_provider_tokens.sql"),
 ];
 
 #[derive(Clone)]
@@ -145,12 +146,12 @@ mod tests {
             .lock()
             .unwrap()
             .query_row(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('accounts','devices','records','inbox','heads','refresh_tokens','action_tokens','identities','join_requests','deletion_requests')",
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('accounts','devices','records','inbox','heads','refresh_tokens','action_tokens','identities','join_requests','deletion_requests','provider_tokens')",
                 [],
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 10);
+        assert_eq!(tables, 11);
     }
 
     #[cfg(unix)]

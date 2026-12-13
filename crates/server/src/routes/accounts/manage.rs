@@ -21,11 +21,12 @@ use crate::{
     routes::{
         ApiJson,
         provider::{IdentityProof, identity_of_account},
+        provider_tokens::revoke_later,
     },
     state::AppState,
     store::{
         accounts::{self, AccountRow, Password, Recovery},
-        deletions, devices, identities, inbox, records,
+        deletions, devices, identities, inbox, provider_tokens, records,
     },
     util::encode,
     validate::{self, Kdf, WRAPPED_KEY_LEN},
@@ -243,15 +244,18 @@ pub async fn delete(
         return Ok((StatusCode::ACCEPTED, Json(deletion::deletion_json(&row))).into_response());
     }
     let id = auth.account_id.clone();
-    state
+    let tokens = state
         .db
         .run(move |conn| {
             let tx = conn.transaction()?;
+            // The provider tokens go with the account (ON DELETE CASCADE): read first, to revoke.
+            let tokens = provider_tokens::of_account(&tx, &id)?;
             accounts::delete(&tx, &id)?;
             tx.commit()?;
-            Ok(())
+            Ok(tokens)
         })
         .await?;
+    revoke_later(&state, tokens);
     state.hub.publish(&auth.account_id, Event::AccountDeleted);
     Ok(StatusCode::NO_CONTENT.into_response())
 }

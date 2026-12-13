@@ -14,6 +14,7 @@ use crate::{
     routes::{
         ApiJson,
         provider::{IdentityProof, identity_of_account},
+        provider_tokens,
         sessions::enter_device,
     },
     state::AppState,
@@ -110,7 +111,7 @@ pub async fn register_with_identity(
         account_id: row.id.clone(),
         provider: identity.provider.name().to_owned(),
         identity_hash: identity.hash.to_vec(),
-        email: identity.email,
+        email: identity.email.clone(),
         created_at: now,
     };
     let family = random_id();
@@ -137,6 +138,8 @@ pub async fn register_with_identity(
                 Err(error) if is_constraint(&error) => return Err(ApiError::identity_taken()),
                 Err(error) => return Err(error.into()),
             }
+            // A new identity has no older token to revoke.
+            provider_tokens::keep(&tx, &identity, &linked.id, &row.id, now)?;
             let entered = enter_device(&tx, &shared, &row.id, device, holds_key, now)?;
             let scopes = allowed_scopes(&entered.row);
             let session = issue_session(

@@ -426,6 +426,10 @@ Every step sends `join-update` (`{"id"}`) to the account's streams. The approver
 - `GET /v1/account` adds `"password"`, `"keys"`, `"enrolled"` (the caller) and `"identities": [{"id", "provider", "email", "created_at"}]`; `kdf` is `null` without a password.
 - Deletion, export and a new recovery key (4.4, 4.6) take `{"auth_key"}` or `{"identity": {"provider", "id_token", "nonce"}}`: the second is a sign-in at one of the account's identities for a nonce of this server, so made in the last five minutes.
 
+### 14.6 Sign in with Apple
+
+`"provider": "apple"` works as `"google"` does everywhere above, with ID tokens from `https://appleid.apple.com` whose audience is one of `SID_OIDC_APPLE_CLIENT_IDS`. Any identity proof (`/v1/auth/provider`, linking, deletion and the other proofs) may add `"code"`: Sign in with Apple's authorization code of the same sign-in. With Sid's Sign in with Apple key the server trades it for a refresh token (`POST https://appleid.apple.com/auth/token`), keeps it with the identity, and revokes it (`/auth/revoke`) when the identity is unlinked or the account deleted. A code that cannot be traded does not fail the sign-in. `GET /v1/info` lists `"apple"` among the providers when it is on.
+
 ### 14.5 Deletion requests
 
 A deletion proved only by a provider sign-in, from a device that does not hold the key (the website), does not delete at once (`federated-sign-in.md` 4.6). `POST /v1/account/delete` then answers `202` with the request:

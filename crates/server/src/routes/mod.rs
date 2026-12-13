@@ -6,6 +6,7 @@ mod events;
 mod inbox;
 mod join;
 mod provider;
+pub(crate) mod provider_tokens;
 mod sessions;
 mod sync;
 

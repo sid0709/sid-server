@@ -9,6 +9,7 @@ pub mod devices;
 pub mod identities;
 pub mod inbox;
 pub mod joins;
+pub mod provider_tokens;
 pub mod records;
 pub mod tokens;
 

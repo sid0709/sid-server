@@ -16,11 +16,13 @@ use crate::{
     routes::{
         ApiJson,
         provider::{IdentityProof, verify_identity},
+        provider_tokens::{keep, revoke_later},
     },
     state::AppState,
     store::{
         accounts,
         identities::{self, IdentityRow},
+        provider_tokens,
     },
     util::{is_id, random_id},
 };
@@ -51,32 +53,35 @@ pub async fn link(
         account_id: auth.account_id.clone(),
         provider: identity.provider.name().to_owned(),
         identity_hash: identity.hash.to_vec(),
-        email: identity.email,
+        email: identity.email.clone(),
         created_at: now,
     };
-    let (status, linked) = state
+    let (status, linked, older) = state
         .db
         .run(move |conn| {
-            if let Some(existing) = identities::by_hash(conn, &row.identity_hash)? {
-                return if existing.account_id == row.account_id {
-                    Ok((StatusCode::OK, existing))
-                } else {
-                    Err(ApiError::identity_taken())
-                };
+            let tx = conn.transaction()?;
+            if let Some(existing) = identities::by_hash(&tx, &row.identity_hash)? {
+                if existing.account_id != row.account_id {
+                    return Err(ApiError::identity_taken());
+                }
+                let older = keep(&tx, &identity, &existing.id, &row.account_id, now)?;
+                tx.commit()?;
+                return Ok((StatusCode::OK, existing, older));
             }
-            if identities::list(conn, &row.account_id)?.len() >= MAX_IDENTITIES {
+            if identities::list(&tx, &row.account_id)?.len() >= MAX_IDENTITIES {
                 return Err(ApiError::bad_request("too many identities"));
             }
-            let tx = conn.transaction()?;
             match identities::insert(&tx, &row) {
                 Ok(()) => {}
                 Err(error) if is_constraint(&error) => return Err(ApiError::identity_taken()),
                 Err(error) => return Err(error.into()),
             }
+            keep(&tx, &identity, &row.id, &row.account_id, now)?;
             tx.commit()?;
-            Ok((StatusCode::CREATED, row))
+            Ok((StatusCode::CREATED, row, None))
         })
         .await?;
+    revoke_later(&state, older.into_iter().collect());
     Ok((status, Json(answer(&linked))))
 }
 
@@ -91,7 +96,7 @@ pub async fn unlink(
         return Err(ApiError::not_found());
     }
     let account = auth.account_id.clone();
-    state
+    let token = state
         .db
         .run(move |conn| {
             let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
@@ -103,10 +108,13 @@ pub async fn unlink(
             if row.password.is_none() && linked.len() == 1 {
                 return Err(ApiError::last_sign_in());
             }
+            // Its token goes with it (ON DELETE CASCADE): read first, to revoke.
+            let token = provider_tokens::of_identity(&tx, &id)?;
             identities::delete(&tx, &account, &id)?;
             tx.commit()?;
-            Ok(())
+            Ok(token)
         })
         .await?;
+    revoke_later(&state, token.into_iter().collect());
     Ok(StatusCode::NO_CONTENT)
 }

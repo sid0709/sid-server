@@ -12,11 +12,12 @@ use crate::{
     error::{ApiError, ApiResult},
     hub::Event,
     push::{PushKind, PushTarget, Wake},
+    routes::provider_tokens::revoke_later,
     state::AppState,
     store::{
         accounts,
         deletions::{self, CONFIRM_SECONDS, DeletionRow, GRACE_SECONDS},
-        devices,
+        devices, provider_tokens,
     },
 };
 
@@ -115,18 +116,20 @@ pub async fn status(State(state): State<AppState>, auth: Auth) -> ApiResult<Json
 pub async fn confirm(State(state): State<AppState>, auth: Auth) -> ApiResult<StatusCode> {
     auth.require(scope::SYNC)?;
     let (account, now) = (auth.account_id.clone(), state.clock.now());
-    state
+    let tokens = state
         .db
         .run(move |conn| {
             if deletions::get(conn, &account, now)?.is_none() {
                 return Err(ApiError::not_found());
             }
             let tx = conn.transaction()?;
+            let tokens = provider_tokens::of_account(&tx, &account)?;
             accounts::delete(&tx, &account)?;
             tx.commit()?;
-            Ok(())
+            Ok(tokens)
         })
         .await?;
+    revoke_later(&state, tokens);
     state.hub.publish(&auth.account_id, Event::AccountDeleted);
     Ok(StatusCode::NO_CONTENT)
 }

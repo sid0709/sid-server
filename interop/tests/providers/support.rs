@@ -31,6 +31,7 @@ pub fn token(server: &TestServer, subject: &str, email: &str) -> IdentityToken {
             "exp": now + 3600, "iat": now, "nonce": nonce, "email": email, "email_verified": true,
         })),
         nonce,
+        code: None,
     }
 }
 

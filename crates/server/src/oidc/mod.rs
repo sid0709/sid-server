@@ -1,16 +1,19 @@
-//! Signing in with an identity provider (OpenID Connect): Google now, Microsoft later (`docs/federated-sign-in.md`).
+//! Signing in with an identity provider (OpenID Connect): Google and Apple now, Microsoft later
+//! (`docs/federated-sign-in.md`).
 //!
 //! A client brings an ID token that the provider issued for one of Sid's client ids, carrying a nonce this server
 //! handed out. [`Providers::verify`] checks the signature against the provider's published keys and the claims as
 //! OpenID Connect requires, spends the nonce, and answers with an [`Identity`]: who the person is at the provider, as a
 //! hash the server stores instead of the provider's subject. The server needs no client secret for any of this.
 
+mod apple;
 mod jwt;
 mod keys;
 mod memory;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 
+pub use apple::{APPLE, AppleKeyConfig, AppleTokens, ProviderToken};
 pub use keys::{Jwk, KeyCache, KeyError};
 pub use memory::{NONCE_SECONDS, Nonces, TICKET_SECONDS, Tickets};
 
@@ -23,12 +26,14 @@ use crate::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ProviderKind {
     Google,
+    Apple,
 }
 
 impl ProviderKind {
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
             "google" => Some(Self::Google),
+            "apple" => Some(Self::Apple),
             _ => None,
         }
     }
@@ -36,6 +41,7 @@ impl ProviderKind {
     pub fn name(self) -> &'static str {
         match self {
             Self::Google => "google",
+            Self::Apple => "apple",
         }
     }
 
@@ -43,12 +49,14 @@ impl ProviderKind {
     fn issuers(self) -> &'static [&'static str] {
         match self {
             Self::Google => &["https://accounts.google.com", "accounts.google.com"],
+            Self::Apple => &["https://appleid.apple.com"],
         }
     }
 
     fn keys_url(self) -> &'static str {
         match self {
             Self::Google => "https://www.googleapis.com/oauth2/v3/certs",
+            Self::Apple => "https://appleid.apple.com/auth/keys",
         }
     }
 }
@@ -59,8 +67,13 @@ pub struct Identity {
     pub provider: ProviderKind,
     /// `SHA-256("sid-identity-v1" || 0 || provider || 0 || issuer || 0 || subject)`: what the server stores.
     pub hash: [u8; 32],
-    /// The address, only when the provider says it verified it.
+    /// The address, only when the provider says it verified it (with Apple, maybe a private relay address).
     pub email: Option<String>,
+    /// The client id the token was for: Apple's token calls name it.
+    pub client_id: String,
+    /// Apple's refresh token for this sign-in, when the app sent the authorization code and the server traded it: kept
+    /// with the identity only to revoke it when the identity or its account goes.
+    pub token: Option<ProviderToken>,
 }
 
 /// Which providers are on, and the client ids their tokens must be for. Tests may give fixed keys instead of the
@@ -69,6 +82,13 @@ pub struct Identity {
 pub struct OidcConfig {
     /// `SID_OIDC_GOOGLE_CLIENT_IDS`: Sid's web, iOS and desktop clients.
     pub google_client_ids: Vec<String>,
+    /// `SID_OIDC_APPLE_CLIENT_IDS`: the iPhone app's bundle id (a later web sign-in adds a Services ID).
+    pub apple_client_ids: Vec<String>,
+    /// Sid's Sign in with Apple key, to trade codes for tokens and revoke them (`SID_APPLE_TEAM_ID`, `SID_APPLE_KEY_ID`,
+    /// `SID_APPLE_KEY_FILE`).
+    pub apple_key: Option<AppleKeyConfig>,
+    /// Apple's address for those calls; a test gives its own.
+    pub apple_base: Option<String>,
     pub fixed_keys: Option<Vec<Jwk>>,
 }
 
@@ -86,6 +106,9 @@ impl OidcConfig {
 
 pub struct Providers {
     google: Vec<String>,
+    apple: Vec<String>,
+    /// Sign in with Apple's own tokens: traded for codes, revoked when an identity or account goes.
+    pub apple_tokens: AppleTokens,
     keys: KeyCache,
     pub nonces: Nonces,
     pub tickets: Tickets,
@@ -97,8 +120,15 @@ impl Providers {
             Some(keys) => KeyCache::fixed(keys.clone()),
             None => KeyCache::https()?,
         };
+        let apple_tokens = AppleTokens::new(
+            config.apple_key.as_ref(),
+            config.apple_base.as_deref().unwrap_or(APPLE),
+        )
+        .map_err(KeyError::Fetch)?;
         Ok(Self {
             google: config.google_client_ids.clone(),
+            apple: config.apple_client_ids.clone(),
+            apple_tokens,
             keys,
             nonces: Nonces::default(),
             tickets: Tickets::default(),
@@ -108,12 +138,13 @@ impl Providers {
     fn client_ids(&self, kind: ProviderKind) -> &[String] {
         match kind {
             ProviderKind::Google => &self.google,
+            ProviderKind::Apple => &self.apple,
         }
     }
 
     /// The providers that are on (`GET /v1/info`).
     pub fn names(&self) -> Vec<&'static str> {
-        [ProviderKind::Google]
+        [ProviderKind::Google, ProviderKind::Apple]
             .into_iter()
             .filter(|kind| !self.client_ids(*kind).is_empty())
             .map(ProviderKind::name)
@@ -173,6 +204,12 @@ impl Providers {
             return Err(refuse(jwt::Refusal::Nonce));
         }
         let claims = token.claims;
+        let client_id = self
+            .client_ids(kind)
+            .iter()
+            .find(|id| claims.aud.contains(id.as_str()))
+            .cloned()
+            .unwrap_or_default();
         let verified = claims
             .email_verified
             .as_ref()
@@ -185,6 +222,8 @@ impl Providers {
             provider: kind,
             hash: identity_hash(kind, &claims.sub),
             email,
+            client_id,
+            token: None,
         })
     }
 
@@ -215,7 +254,9 @@ mod tests {
     fn providers() -> Providers {
         Providers::from_config(&OidcConfig {
             google_client_ids: vec![CLIENT.into(), "ios.apps.googleusercontent.com".into()],
+            apple_client_ids: vec!["org.sid.browser".into()],
             fixed_keys: Some(testing::jwks()),
+            ..OidcConfig::default()
         })
         .unwrap()
     }
@@ -235,7 +276,7 @@ mod tests {
     async fn a_token_with_a_nonce_from_here_names_the_person_once() {
         let providers = providers();
         let now = 1_800_000_000;
-        assert_eq!(providers.names(), ["google"]);
+        assert_eq!(providers.names(), ["google", "apple"]);
         let (nonce, _) = providers.nonces.issue(now);
         let identity = providers
             .verify("google", &token(&nonce, now, json!({})), &nonce, now)
@@ -279,12 +320,66 @@ mod tests {
         assert_eq!(unverified.email, None);
         // With no client ids, nothing is on.
         let none = Providers::from_config(&OidcConfig {
-            google_client_ids: Vec::new(),
             fixed_keys: Some(Vec::new()),
+            ..OidcConfig::default()
         })
         .unwrap();
         assert!(!none.any());
         assert_eq!(OidcConfig::parse_ids(Some(" a, ,b ")), ["a", "b"]);
+    }
+
+    #[tokio::test]
+    async fn an_apple_token_names_the_person_with_apples_issuer_and_the_bundle_id() {
+        let providers = providers();
+        let now = 1_800_000_000;
+        let (nonce, _) = providers.nonces.issue(now);
+        let token = testing::sign(&json!({
+            "iss": "https://appleid.apple.com", "sub": "001234.abcd", "aud": "org.sid.browser",
+            "exp": now + 600, "iat": now, "nonce": nonce,
+            "email": "x7@privaterelay.appleid.com", "email_verified": "true", "is_private_email": "true",
+        }));
+        let identity = providers
+            .verify("apple", &token, &nonce, now)
+            .await
+            .unwrap();
+        assert_eq!(identity.provider, ProviderKind::Apple);
+        assert_eq!(identity.client_id, "org.sid.browser");
+        assert_eq!(
+            identity.email.as_deref(),
+            Some("x7@privaterelay.appleid.com")
+        );
+        assert_eq!(
+            identity.hash,
+            identity_hash(ProviderKind::Apple, "001234.abcd")
+        );
+        // Google's issuer on an Apple sign-in, or Apple's token for another app, is refused.
+        let (nonce, _) = providers.nonces.issue(now);
+        let google = testing::sign(&json!({
+            "iss": "accounts.google.com", "sub": "1", "aud": "org.sid.browser", "exp": now + 600, "iat": now,
+            "nonce": nonce,
+        }));
+        assert!(
+            providers
+                .verify("apple", &google, &nonce, now)
+                .await
+                .is_err()
+        );
+        let (nonce, _) = providers.nonces.issue(now);
+        let other = testing::sign(&json!({
+            "iss": "https://appleid.apple.com", "sub": "1", "aud": "com.other.app", "exp": now + 600, "iat": now,
+            "nonce": nonce,
+        }));
+        assert!(
+            providers
+                .verify("apple", &other, &nonce, now)
+                .await
+                .is_err()
+        );
+        assert_ne!(
+            identity_hash(ProviderKind::Apple, "1"),
+            identity_hash(ProviderKind::Google, "1"),
+            "the same subject at two providers is two identities"
+        );
     }
 
     #[test]

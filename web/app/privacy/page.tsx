@@ -175,6 +175,13 @@ export default function PrivacyPage() {
             sealed keys included, is answered within 10 minutes and erased within a day.
           </li>
           <li>
+            <strong>If you sign in with Apple (iPhone and iPad):</strong> the same as with Google: a one-way hash of
+            the identifier Apple gives Sid for you, the email address Apple gives (which may be a private relay
+            address that forwards to yours) and when you linked it. And one thing more: Apple&apos;s refresh token for
+            Sid, kept only so that we can tell Apple to revoke it when you delete the account or unlink Apple, as Apple
+            asks. It gives no way into your Sid account and no access to what you sync.
+          </li>
+          <li>
             <strong>A deletion you ask for on the website with Google alone:</strong> when you asked and from which
             device, until one of your devices confirms it, you cancel it, or it lapses after 7 days; when no device can
             confirm it, until the account is erased 72 hours later.
@@ -222,7 +229,8 @@ export default function PrivacyPage() {
           We do not show ads, build profiles, sell data or share it for marketing. We share information only with the
           company that hosts our server, which stores it for us; with Apple, which delivers notifications when you turn
           them on; and with authorities when the law requires it. If you sign in with Google, Google knows you signed in
-          to Sid, as with any site that uses its sign-in; we send Google nothing. Even then we can hand over only what we hold, and what
+          to Sid, as with any site that uses its sign-in; we send Google nothing. With Sign in with Apple, Apple knows the same,
+          and we send Apple only the calls that trade and revoke its token for Sid. Even then we can hand over only what we hold, and what
           you sync is ciphertext we cannot read.
         </p>
       </Part>

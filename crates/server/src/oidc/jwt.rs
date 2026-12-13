@@ -28,7 +28,7 @@ pub enum Audience {
 }
 
 impl Audience {
-    fn contains(&self, id: &str) -> bool {
+    pub(super) fn contains(&self, id: &str) -> bool {
         match self {
             Self::One(one) => one == id,
             Self::Many(many) => many.iter().any(|one| one == id),

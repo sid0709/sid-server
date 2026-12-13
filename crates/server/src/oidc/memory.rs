@@ -117,6 +117,8 @@ mod tests {
             provider: ProviderKind::Google,
             hash: [7; 32],
             email: Some("kim@gmail.com".into()),
+            client_id: "web.apps.googleusercontent.com".into(),
+            token: None,
         };
         let ticket = tickets.issue(identity.clone(), 10);
         assert_eq!(tickets.take(&ticket, 11), Some(identity.clone()));

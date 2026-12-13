@@ -79,3 +79,23 @@ pub fn sign(claims: &serde_json::Value) -> String {
     .expect("the test key signs");
     format!("{input}.{}", URL_SAFE_NO_PAD.encode(signature))
 }
+
+/// A throwaway P-256 key, as Apple gives a Sign in with Apple key (PKCS #8 in PEM), and its public half.
+pub fn apple_key() -> (super::AppleKeyConfig, Vec<u8>) {
+    use ring::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair as _};
+    let random = SystemRandom::new();
+    let der = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &random)
+        .expect("a P-256 key");
+    let pair = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, der.as_ref(), &random)
+        .expect("the key reads back");
+    let pem = format!(
+        "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n",
+        STANDARD.encode(der.as_ref())
+    );
+    let config = super::AppleKeyConfig {
+        team_id: "TEAM123456".into(),
+        key_id: "KEY1234567".into(),
+        pem: zeroize::Zeroizing::new(pem),
+    };
+    (config, pair.public_key().as_ref().to_vec())
+}

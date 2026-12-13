@@ -52,6 +52,8 @@ Everything comes from the environment. A value that is wrong stops the start wit
 | `SID_PUBLIC_URL` | `http://localhost:8787` | The address people reach it by; used in mailed links. |
 | `SID_REGISTRATION` | `open` | `open` or `closed`. |
 | `SID_INVITE_CODE` | none | When set, sign-up needs it (a private beta). |
+| `SID_OIDC_APPLE_CLIENT_IDS` | none | Sign in with Apple (`federated-sign-in.md` 4.9): the audiences whose ID tokens count, comma-separated: the iPhone app's bundle id `org.sid.browser`. Unset, `apple` is off. |
+| `SID_APPLE_TEAM_ID`, `SID_APPLE_KEY_ID`, `SID_APPLE_KEY_FILE` | none | Sid's Sign in with Apple key: the team id, the key's id, and the path of the `AuthKey_<id>.p8` Apple gave (readable by the service's user, mode 600). All three or none. With them the server trades Apple's codes for refresh tokens and revokes them when an account goes, as Apple asks of an app that offers Sign in with Apple. |
 | `SID_OIDC_GOOGLE_CLIENT_IDS` | none | Sign in with Google (`federated-sign-in.md`): the client ids whose ID tokens count, comma-separated (the website's web client, Sid's desktop sign-in client, the iPhone app's iOS client). Unset, the provider calls answer `404` and `/v1/info` lists no providers. The server needs no client secret. |
 | `SID_QUOTA_BYTES` | `104857600` | Synced bytes per account (payloads plus 64 bytes a record). |
 | `SID_EMAIL_VERIFICATION` | `off` | `off`, `optional` (a mail is sent, nothing blocked) or `required` (sync and send-tab wait for a verified address). The last two need SMTP. |

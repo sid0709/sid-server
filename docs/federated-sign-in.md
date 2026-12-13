@@ -109,6 +109,15 @@ Nothing changes for them. In addition:
 - A device signed in through Google that is pending can also unlock with the password: the client asks for it, runs prelogin and the derivation of protocol 3.1, and calls `POST /v1/sessions` as today, which returns `wrapped_ak`. So for these accounts the password is one more unlock method, beside a join and the recovery key.
 - A provider account can add a password later (`POST /v1/account/password` with no old `auth_key` but a fresh ID token), for people who want to sign in somewhere a browser sign-in is awkward.
 
+### 4.9 Sign in with Apple
+
+Added on 13 December 2026 by the owner's decision: App Review guideline 4.8 asks an iPhone app whose account can be made with Google to offer a login that can keep the email private, and Sid's own email and password cannot. Apple is a provider like Google (4.1–4.8): an ID token for a nonce of this server, the same join requests, the same keys. What differs:
+
+- **Who it is for.** The iPhone app first (`ASAuthorizationAppleIDProvider`, the token's audience is the app's bundle id `org.sid.browser`, listed in `SID_OIDC_APPLE_CLIENT_IDS`). The website and the Mac would need a Services ID and a web sign-in; later.
+- **The address** may be a private relay (`…@privaterelay.appleid.com`). It names the account like any verified address; it is not joined to an account that has the person's real address (4.7).
+- **Tokens to revoke.** Apple asks that deleting an account made with Sign in with Apple revokes its tokens (its REST API). The app sends Apple's authorization code beside the ID token (`"code"`, protocol 14.6); the server trades it for a refresh token with a client secret it signs (ES256) with Sid's Sign in with Apple key, keeps that token with the identity (`provider_tokens`, nothing else uses it), and revokes it in the background when the identity is unlinked or its account is deleted, whichever way (in the app, a confirmed deletion, a scheduled one). A newer token replaces an older one, which is revoked. Without the key (`SID_APPLE_TEAM_ID`, `SID_APPLE_KEY_ID`, `SID_APPLE_KEY_FILE`) sign-in works and nothing is traded or revoked; the key is the Account Holder's to make (Certificates, Identifiers & Profiles > Keys, Sign in with Apple, primary App ID `org.sid.browser`).
+- **Deleting in the app** an account made with Apple proves the person with a fresh Sign in with Apple, whose code gives a token that is revoked with the rest.
+
 ## 5. Wire changes
 
 All are additions to `/v1` (protocol 2): new endpoints, new fields, one new scope. The full wire is `protocol.md` section 14. In short: `POST /v1/auth/nonce`, `POST /v1/auth/provider` (a session, or a sign-up ticket), `POST /v1/accounts` with `identity: {ticket}`, `POST /v1/account/keys`, the join calls (`/v1/join`, `/v1/join/{id}` with `?wait&after`, `/nonce`, `/reveal`, `/grant`, `/deny`), `POST /v1/recovery/enroll`, `POST /v1/account/reset-keys`, `POST`/`DELETE /v1/account/identities`, and `identity` as an alternative to `auth_key` wherever the person is proved again.

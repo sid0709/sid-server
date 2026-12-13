@@ -9,12 +9,13 @@ use serde_json::{Value, json};
 use super::{
     ApiJson,
     accounts::DeviceBody,
+    provider_tokens,
     sessions::{Entered, enter_device},
 };
 use crate::{
     auth::{ClientAddr, SessionJson, allowed_scopes, issue_session},
     error::{ApiError, ApiResult},
-    oidc::{Identity, TICKET_SECONDS},
+    oidc::{Identity, ProviderKind, TICKET_SECONDS},
     state::AppState,
     store::{
         accounts::{self, AccountRow},
@@ -29,40 +30,58 @@ pub struct IdentityProof {
     pub provider: String,
     pub id_token: String,
     pub nonce: String,
+    /// Sign in with Apple's authorization code, which the server trades for the refresh token it must revoke when the
+    /// account goes (`docs/federated-sign-in.md` 4.9). Other providers send none.
+    #[serde(default)]
+    pub code: Option<String>,
 }
 
 /// The identity an ID token names, once its signature, its claims and its nonce have passed.
 pub async fn verify_identity(state: &AppState, proof: &IdentityProof) -> ApiResult<Identity> {
-    state
+    let now = state.clock.now();
+    let mut identity = state
         .providers
-        .verify(
-            &proof.provider,
-            &proof.id_token,
-            &proof.nonce,
-            state.clock.now(),
-        )
-        .await
+        .verify(&proof.provider, &proof.id_token, &proof.nonce, now)
+        .await?;
+    if identity.provider == ProviderKind::Apple
+        && let Some(code) = proof
+            .code
+            .as_deref()
+            .filter(|code| !code.is_empty() && code.len() <= 1024)
+    {
+        identity.token = state
+            .providers
+            .apple_tokens
+            .exchange(&identity.client_id, code, now)
+            .await;
+    }
+    Ok(identity)
 }
 
-/// Whether the identity of `proof` is one of the account's: the check before deleting it or starting over.
+/// Whether the identity of `proof` is one of the account's: the check before deleting it or starting over. A token the
+/// sign-in brought (Apple's) is kept with the identity, so that it is revoked with the rest.
 pub async fn identity_of_account(
     state: &AppState,
     account: &str,
     proof: &IdentityProof,
 ) -> ApiResult<()> {
     let identity = verify_identity(state, proof).await?;
-    let (hash, account) = (identity.hash.to_vec(), account.to_owned());
-    let linked = state
+    let account = account.to_owned();
+    let now = state.clock.now();
+    let older = state
         .db
         .run(move |conn| {
-            Ok(identities::by_hash(conn, &hash)?.is_some_and(|row| row.account_id == account))
+            let tx = conn.transaction()?;
+            let row = identities::by_hash(&tx, &identity.hash)?
+                .filter(|row| row.account_id == account)
+                .ok_or_else(ApiError::invalid_identity)?;
+            let older = provider_tokens::keep(&tx, &identity, &row.id, &account, now)?;
+            tx.commit()?;
+            Ok(older)
         })
         .await?;
-    if linked {
-        Ok(())
-    } else {
-        Err(ApiError::invalid_identity())
-    }
+    provider_tokens::revoke_later(state, older.into_iter().collect());
+    Ok(())
 }
 
 /// `POST /v1/auth/nonce`.
@@ -117,7 +136,7 @@ pub async fn sign_in(
     };
     let family = random_id();
     let shared = state.clone();
-    let (account, entered, session) = state
+    let (account, entered, session, older) = state
         .db
         .run(move |conn| {
             let tx = conn.transaction()?;
@@ -126,6 +145,7 @@ pub async fn sign_in(
             if linked.email != identity.email {
                 identities::set_email(&tx, &linked.id, identity.email.as_deref())?;
             }
+            let older = provider_tokens::keep(&tx, &identity, &linked.id, &account.id, now)?;
             let entered = enter_device(&tx, &shared, &account.id, device, false, now)?;
             let scopes = allowed_scopes(&entered.row);
             let session = issue_session(
@@ -138,9 +158,10 @@ pub async fn sign_in(
                 now,
             )?;
             tx.commit()?;
-            Ok((account, entered, session))
+            Ok((account, entered, session, older))
         })
         .await?;
+    provider_tokens::revoke_later(&state, older.into_iter().collect());
     Ok(Json(signed_in(&account, &entered, &session)))
 }
 
