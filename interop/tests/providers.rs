@@ -393,3 +393,30 @@ fn a_password_account_links_google_and_is_never_joined_by_address() {
     let info = mac.info().unwrap();
     assert!(info.identities.is_empty() && info.password);
 }
+
+#[test]
+fn a_server_closed_to_the_public_takes_the_invite_with_a_google_sign_up() {
+    let server = sid_interop::TestServer::with(|config| {
+        config.oidc.google_client_ids = vec![CLIENT.into()];
+        config.oidc.fixed_keys = Some(sid_server::oidc::testing::jwks());
+        config.invite_code = Some("beta-123".into());
+    });
+    let signup = match Account::sign_in_with_provider(
+        device(&server, "Mac", "macos"),
+        &token(&server, "g-1000", "seo@gmail.com"),
+    )
+    .unwrap()
+    {
+        account::ProviderSignIn::NoAccount(signup) => signup,
+        account::ProviderSignIn::Pending(_) => panic!("the identity had an account"),
+    };
+    // Without the invite, or with a wrong one, the server refuses before it spends the ticket: the same sign-up
+    // tries again.
+    assert_eq!(failure(signup.create()), ErrorKind::RegistrationClosed);
+    assert_eq!(
+        failure(signup.create_with_invite(Some("wrong"))),
+        ErrorKind::RegistrationClosed
+    );
+    let made = signup.create_with_invite(Some(" beta-123 ")).unwrap();
+    assert!(made.account.is_signed_in());
+}
