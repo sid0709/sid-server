@@ -11,5 +11,6 @@
 *.p8
 *.p12
 *.pem
-.env/secrets/
+/secrets/
 client_secret_*.json
+client_*.apps.googleusercontent.com.plist
