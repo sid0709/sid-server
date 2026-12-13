@@ -91,7 +91,10 @@ export default function PrivacyPage() {
           <li>Sid works without an account. Without one, nothing about you or what you browse is sent to us.</li>
           <li>With a Sid account, what you sync is encrypted on your device with keys we never have. We cannot read it.</li>
           <li>No ads, no trackers, no analytics. We do not sell data or share it for marketing.</li>
-          <li>You can delete your account in the app or on the account page at any time, and the server erases it at once.</li>
+          <li>
+            You can delete your account in the app at any time, and the server erases it at once. A deletion asked for on
+            the website with Google alone waits for one of your devices to confirm it, or 72 hours.
+          </li>
         </ul>
       </div>
 
@@ -146,21 +149,35 @@ export default function PrivacyPage() {
       <Part id="account" title={parts.account}>
         <p>
           A Sid account is optional. It lets your devices sync and send tabs to each other. You can create one in the
-          Sid app or on this website&apos;s account page (<a href="/account/">/account/</a>); either way the keys that
-          protect your data are made on your device. Our account service runs on our server at
+          Sid app or on this website&apos;s account page (<a href="/account/">/account/</a>), with Google or with an
+          email and password; either way the keys that protect your data are made on your device. Our account service runs on our server at
           browser.acornapply.com; if you point Sid at another account server, whoever runs that server holds your
           account instead of us.
         </p>
         <h3>What the server keeps</h3>
         <ul>
           <li>
-            <strong>Your email address</strong>, which names your account. We use it to sign you in and, when needed, to
+            <strong>Your email address</strong>, which names your account (with Google, the address Google gives). We use it to sign you in and, when needed, to
             write to you about your account. Never for marketing.
           </li>
           <li>
             <strong>Sign-in data.</strong> Your password never leaves your device. The server keeps a salted hash of a
             key derived from it, your account key encrypted with your password and with your recovery key, and a hash of
-            each session token. A session ends after 90 days without use.
+            each session token. A session ends after 90 days without use. An account made with Google has no password:
+            the server keeps its account key encrypted with the recovery key, and a check value that lets your devices
+            confirm they hold the right key without revealing it.
+          </li>
+          <li>
+            <strong>If you sign in with Google:</strong> a one-way hash of your Google account&apos;s identifier, the
+            email address Google gives and when you linked it. Not the token Google signs, nor your name or picture,
+            which the token also carries. A device that signs in with Google gets no keys from us: one of your devices
+            approves it after you match a 6-digit code on both, or you enter your recovery key. The request to join,
+            sealed keys included, is answered within 10 minutes and erased within a day.
+          </li>
+          <li>
+            <strong>A deletion you ask for on the website with Google alone:</strong> when you asked and from which
+            device, until one of your devices confirms it, you cancel it, or it lapses after 7 days; when no device can
+            confirm it, until the account is erased 72 hours later.
           </li>
           <li>
             <strong>Your devices:</strong> a random id for each, the name and platform it reports (for example
@@ -204,7 +221,8 @@ export default function PrivacyPage() {
         <p>
           We do not show ads, build profiles, sell data or share it for marketing. We share information only with the
           company that hosts our server, which stores it for us; with Apple, which delivers notifications when you turn
-          them on; and with authorities when the law requires it. Even then we can hand over only what we hold, and what
+          them on; and with authorities when the law requires it. If you sign in with Google, Google knows you signed in
+          to Sid, as with any site that uses its sign-in; we send Google nothing. Even then we can hand over only what we hold, and what
           you sync is ciphertext we cannot read.
         </p>
       </Part>
@@ -219,8 +237,15 @@ export default function PrivacyPage() {
           <li>Removing a device, or signing out on it, deletes its sessions, its open tabs and the tabs waiting for it.</li>
           <li>
             To delete your account, open <strong>Settings &gt; Sid Account &gt; Delete account</strong> in Sid on any of
-            your devices, or sign in on the <a href="/account/">account page</a> and choose Delete account. The server erases the account, its devices and everything stored for it at once. We keep no
-            backups of the database today; if that changes, this page will say how long a backup can hold deleted data.
+            your devices: the server erases the account, its devices and everything stored for it at once. On the{" "}
+            <a href="/account/">account page</a>, confirming with your password does the same. With Google alone, the
+            website asks one of your devices to confirm; if none of them was used in the last 30 days, the account is
+            erased after 72 hours. Until then, any of your devices can keep the account.
+          </li>
+          <li>
+            We keep no regular backups of the database. Before an update that changes how the database is stored, we keep
+            one copy on the same server for up to 30 days, so that the update can be undone; an account deleted in that
+            time stays in that copy until it is removed.
           </li>
           <li>
             You can also ask us to delete your account, or for a copy of what the server holds for it, at{" "}
@@ -230,6 +255,16 @@ export default function PrivacyPage() {
       </Part>
 
       <Part id="google" title={parts.google}>
+        <h3>Signing in with Google</h3>
+        <p>
+          On this website and in the Sid apps you can sign in to your Sid account with Google. Sid asks Google only for
+          your basic profile and email address (<code>openid</code>, <code>email</code>, <code>profile</code>). The token
+          Google signs goes to our account service, which checks it and keeps only what part 3 lists: a hash of your
+          Google account&apos;s identifier and your email address. Signing in with Google gives nobody, Google and us
+          included, the keys to what you sync. You can unlink Google on the account page, as long as the account
+          keeps a way to sign in.
+        </p>
+        <h3>Gmail and Google Calendar (Mac)</h3>
         <p>
           On Mac you can connect a Google account so that Sid&apos;s assistant can read your Gmail and Google Calendar.
           Sid asks only for read-only access to them (<code>gmail.readonly</code>, <code>calendar.readonly</code>) and
@@ -256,12 +291,17 @@ export default function PrivacyPage() {
 
       <Part id="website" title={parts.website}>
         <p>
-          This website sets no cookies and runs no analytics or third-party scripts; its fonts come from the site itself.
+          This website sets no cookies and runs no analytics; its fonts come from the site itself. The one outside script
+          is Google&apos;s sign-in button, which only the account page loads, from accounts.google.com: Google&apos;s{" "}
+          <a href="https://policies.google.com/privacy">privacy policy</a> covers what it collects, and Google may set
+          its own cookies when you use it. On that page, requests carry the site&apos;s address without the path,
+          which Google&apos;s sign-in needs; the rest of the site sends no referrer.
           The page asks the account service on the same server whether it is up (<code>/v1/info</code>). If you switch
           between light and dark, the choice is saved in your browser only. Our web server keeps no access log.
         </p>
         <p>
-          The account page runs Sid&apos;s own key code in your browser (the same code as the apps, built from Sid&apos;s
+          With Google, the website holds no keys at all. With an email and password, the account page runs Sid&apos;s own
+          key code in your browser (the same code as the apps, built from Sid&apos;s
           source). Your password is turned into keys there and is never sent; the service receives only the key that
           proves it, as with the apps. While you are signed in, the page keeps a session in this browser tab only
           (sessionStorage), limited to managing the account: it cannot read or change what you sync. The website appears

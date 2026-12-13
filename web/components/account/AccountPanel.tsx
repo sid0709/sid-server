@@ -1,8 +1,10 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { explain } from "../../lib/account/api";
-import { type AccountInfo, type Device, deleteAccount, overview, removeDevice, signOut } from "../../lib/account/flows";
+import { type AccountInfo, type Device, overview, removeDevice, signOut } from "../../lib/account/flows";
+import DeletionCard from "./DeletionCard";
+import SignInMethods from "./SignInMethods";
 
 const PLATFORMS: Record<string, string> = {
   macos: "Mac",
@@ -10,6 +12,7 @@ const PLATFORMS: Record<string, string> = {
   windows: "Windows",
   linux: "Linux",
   android: "Android",
+  web: "Website",
   other: "Other",
 };
 
@@ -19,14 +22,12 @@ const day = (seconds: number) =>
 const size = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-// A signed-in account: who it is, its devices, signing the website out, and deleting the account.
+// A signed-in account: who it is, its devices, how it signs in, signing the website out, and deleting the account.
 export default function AccountPanel({ onSignedOut }: { onSignedOut: () => void }) {
   const [account, setAccount] = useState<AccountInfo | null>(null);
   const [devices, setDevices] = useState<Device[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [password, setPassword] = useState("");
-  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(() => {
     overview()
@@ -64,15 +65,6 @@ export default function AccountPanel({ onSignedOut }: { onSignedOut: () => void 
     onSignedOut();
   });
 
-  const erase = (event: FormEvent) => {
-    event.preventDefault();
-    act(async () => {
-      await deleteAccount(password);
-      setPassword("");
-      onSignedOut();
-    });
-  };
-
   if (!account) {
     return <div className="account-card">{error ? <p className="account-error">{error}</p> : <p>Loading your account…</p>}</div>;
   }
@@ -80,7 +72,7 @@ export default function AccountPanel({ onSignedOut }: { onSignedOut: () => void 
   return (
     <div className="account-stack">
       <div className="account-card">
-        <h2>{account.email}</h2>
+        <h2>{account.email ?? "Your Sid account"}</h2>
         <dl className="account-facts">
           <div>
             <dt>Member since</dt>
@@ -93,11 +85,27 @@ export default function AccountPanel({ onSignedOut }: { onSignedOut: () => void 
             </dd>
           </div>
         </dl>
-        <p className="account-note">
-          Next, open Sid on each device and sign in with this email and password in Settings &gt; Sid Account. Your
-          bookmarks, history, reading list and open tabs then sync, encrypted on the device.
-        </p>
+        {account.keys === false ? (
+          <p className="account-callout">
+            <strong>Finish on your Mac or iPhone.</strong> The account has no keys yet, so nothing syncs. Open Sid, go
+            to Settings &gt; Sid Account and choose Continue with Google: that device makes the account&apos;s keys and
+            shows a recovery key to keep.
+          </p>
+        ) : account.password === false ? (
+          <p className="account-note">
+            On each device, open Sid and choose Continue with Google in Settings &gt; Sid Account. A new device waits
+            until you approve it on one you already use, matching a 6-digit code, or enter your recovery key. Your
+            bookmarks, history, reading list and open tabs then sync, encrypted on the device.
+          </p>
+        ) : (
+          <p className="account-note">
+            Next, open Sid on each device and sign in with this email and password in Settings &gt; Sid Account. Your
+            bookmarks, history, reading list and open tabs then sync, encrypted on the device.
+          </p>
+        )}
       </div>
+
+      <SignInMethods account={account} onChanged={load} />
 
       <div className="account-card">
         <h3>Devices</h3>
@@ -130,38 +138,7 @@ export default function AccountPanel({ onSignedOut }: { onSignedOut: () => void 
         </p>
       )}
 
-      <div className="account-card danger-zone">
-        <h3>Delete account</h3>
-        {!deleting ? (
-          <>
-            <p>Deletes the account and everything the service keeps for it, on every device. It cannot be undone.</p>
-            <button type="button" className="btn btn-danger" onClick={() => setDeleting(true)}>
-              Delete account…
-            </button>
-          </>
-        ) : (
-          <form className="account-form" onSubmit={erase}>
-            <label className="field">
-              <span>Your password, to confirm</span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
-            <div className="account-row">
-              <button type="submit" className="btn btn-danger" disabled={busy}>
-                {busy ? "Deleting…" : "Delete my account for good"}
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={() => setDeleting(false)}>
-                Cancel
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
+      <DeletionCard account={account} onGone={onSignedOut} onChanged={load} />
     </div>
   );
 }

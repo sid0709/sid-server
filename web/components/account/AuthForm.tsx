@@ -28,7 +28,7 @@ export default function AuthForm({ mode, onMode, onSignedUp, onSignedIn }: Props
 
   useEffect(() => {
     serverInfo()
-      .then((info) => setClosed(info.registration === "closed"))
+      .then((info) => setClosed(info.registration === "closed" || Boolean(info.invite)))
       .catch(() => {});
   }, []);
 

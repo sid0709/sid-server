@@ -5,9 +5,16 @@ import { authed, forget, narrow, saved, send, type Session } from "./api";
 import { authKey, type Kdf, login, loginProof, registration } from "./keys";
 
 /** How the website names itself in the account's device list. */
-const DEVICE_NAME = "Sid website";
+export const DEVICE_NAME = "Sid website";
 
-export type ServerInfo = { registration: "open" | "closed"; email_verification: string; kdf: Kdf };
+/** `invite`: sign-up needs an invite code (the server never says which). */
+export type ServerInfo = {
+  registration: "open" | "closed";
+  invite?: boolean;
+  email_verification: string;
+  kdf: Kdf;
+  providers?: string[];
+};
 
 export type Device = {
   id: string;
@@ -19,11 +26,18 @@ export type Device = {
 };
 
 export type AccountInfo = {
-  email: string;
+  /** None for an account made with Google that gave no address. */
+  email: string | null;
   created_at: number;
   verified: boolean;
-  kdf: Kdf;
+  /** The password's key settings; none without a password. */
+  kdf: Kdf | null;
   quota: { used: number; limit: number };
+  /** Older servers leave these out: an account of theirs has a password and keys. */
+  password?: boolean;
+  keys?: boolean;
+  identities?: { id: string; provider: string; email: string | null; created_at: number }[];
+  deletion?: import("./provider").Deletion | null;
 };
 
 type Tokens = { access_token: string; access_expires_at: number; refresh_token: string };
@@ -86,6 +100,7 @@ export async function deleteAccount(password: string) {
   const session = saved();
   if (!session) throw new Error("Sign in again.");
   const account = await authed<AccountInfo>("GET", "/v1/account");
+  if (!account.kdf) throw new Error("This account has no password: confirm with Google instead.");
   const { auth_key } = await authKey(session.email, password, account.kdf);
   await authed<void>("POST", "/v1/account/delete", { auth_key });
   forget();

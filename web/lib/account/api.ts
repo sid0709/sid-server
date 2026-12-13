@@ -65,6 +65,11 @@ export function forget() {
   sessionStorage.removeItem(KEY);
 }
 
+/** Keeps a session for this tab: one already narrowed, or a provider sign-in's, which is the `account` scope alone. */
+export function keepSession(email: string, deviceId: string, tokens: Tokens): Session {
+  return keep(email, deviceId, tokens);
+}
+
 function keep(email: string, deviceId: string, tokens: Tokens): Session {
   const session = {
     email,
@@ -116,7 +121,15 @@ export function explain(error: unknown): string {
   const wait = error.retryAfter ? ` Try again in ${Math.ceil(error.retryAfter / 60)} min.` : " Try again later.";
   switch (error.code) {
     case "email_taken":
-      return "That email already has a Sid account. Sign in instead.";
+      return "That email already has a Sid account. Sign in with its email and password, then link Google to it here.";
+    case "invalid_identity":
+      return "Google's sign-in was not accepted. Try again.";
+    case "invalid_ticket":
+      return "That took too long. Continue with Google again.";
+    case "identity_taken":
+      return "That Google account belongs to another Sid account.";
+    case "last_sign_in":
+      return "That is the account's only way to sign in, so it stays.";
     case "registration_closed":
       return "Sign-up is closed on this server, or the invite code is wrong.";
     case "invalid_credentials":

@@ -4,17 +4,22 @@ import LegalHeader from "../../components/legal/LegalHeader";
 import Footer from "../../components/sections/Footer";
 
 const title = "Sid account";
-const description = "Create a Sid account for end-to-end encrypted sync between your devices, or manage the one you have.";
+const description =
+  "Continue with Google for end-to-end encrypted sync between your devices: Google says who you are, your Sid apps keep the keys.";
 
 export const metadata: Metadata = {
   title: `${title} — Sid`,
   description,
   alternates: { canonical: "/account/" },
   openGraph: { title: `${title} — Sid`, description, url: "/account/", siteName: "Sid", type: "website" },
+  // Google's sign-in checks the page's origin from the Referer header, which the site's no-referrer policy drops; here
+  // requests carry the origin alone (never the path), and only over HTTPS.
+  referrer: "strict-origin",
 };
 
-// /account/: create an account, sign in, keep the recovery key, see the devices, sign out, delete the account. The
-// keys are made in the browser by Sid's own code (lib/account); the page explains what that means beside the form.
+// /account/: continue with Google (or an email and password), see the devices and sign-in methods, sign out, delete
+// the account. With Google the website holds no keys; with a password Sid's own code makes them in the browser
+// (lib/account). The page explains what that means beside the form.
 export default function AccountPage() {
   return (
     <>
@@ -35,18 +40,22 @@ export default function AccountPage() {
             </p>
             <ul className="account-points">
               <li>
-                <strong>Your password stays here.</strong> Sid&apos;s own key code runs in this page and turns the
-                password into keys on your device. The service receives only a key that proves the password, never the
-                password itself.
+                <strong>Google says who you are; Sid keeps the keys.</strong> The keys that encrypt your sync are made
+                and kept by Sid on your Mac or iPhone, never by Google, this website or the service.
               </li>
               <li>
-                <strong>The website only manages the account.</strong> Signed in here, it can list and remove devices
-                and delete the account. It cannot read or change what you sync.
+                <strong>A new device needs one you already have.</strong> Signing in on a new device, you approve it on
+                one you already use by matching a 6-digit code, or enter your recovery key. A Google sign-in alone
+                opens nothing.
               </li>
               <li>
-                <strong>Rather not use a web page?</strong> Create the account in the app instead: Settings &gt; Sid
-                Account. A web page is code the server sends each time you open it, while the app&apos;s code is signed
-                and installed once.
+                <strong>The website only manages the account.</strong> Signed in here, it can list and remove devices,
+                link Google, and delete the account. It cannot read or change what you sync.
+              </li>
+              <li>
+                <strong>Rather use a password?</strong> Sid&apos;s own key code then runs in this page and turns the
+                password into keys on your device; the service never receives the password. Or create the account in
+                the app: Settings &gt; Sid Account.
               </li>
             </ul>
           </div>

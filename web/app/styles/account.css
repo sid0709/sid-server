@@ -228,6 +228,58 @@
   border-color: rgba(240, 82, 82, 0.35);
 }
 
+.danger-zone > .btn-secondary {
+  justify-self: start;
+}
+
+/* Google's button draws itself in a frame from accounts.google.com, 44 pixels tall once loaded. */
+.google-button {
+  display: grid;
+  gap: 10px;
+}
+
+.google-button-frame {
+  min-height: 44px;
+  max-width: 400px;
+}
+
+.account-callout {
+  padding: 12px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-size: 0.9rem;
+}
+
+.account-card .account-callout strong {
+  color: var(--text);
+}
+
+.account-password {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elev);
+}
+
+.account-password > summary {
+  padding: 16px 22px;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.account-password > summary:hover,
+.account-password[open] > summary {
+  color: var(--text);
+}
+
+.account-password > .account-card {
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  box-shadow: none;
+}
+
 .btn-danger {
   justify-self: start;
   border: 1px solid rgba(240, 82, 82, 0.5);
