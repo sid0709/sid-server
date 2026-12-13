@@ -1,6 +1,8 @@
-//! Join requests (`docs/federated-sign-in.md` 4.3): a device without the account key asks for it; an enrolled device
-//! shows the request with its match code and, once the person compares the codes and approves, answers with the key
-//! sealed to the asking device. The server passes the request and the answer along and cannot open the answer.
+//! Join requests (`docs/federated-sign-in.md` 4.3). A device without the account key asks for it with a commitment to
+//! a nonce; the enrolled device the person opens the request on gives its own nonce; the asking device then reveals
+//! its nonce, and both devices show the match code those three values make. When the person has compared the codes,
+//! that enrolled device answers with the key sealed to the asking device. The server passes everything along and
+//! cannot open the answer; the order of the steps keeps it from choosing a key that would show the same code.
 
 use std::time::Duration;
 
@@ -35,27 +37,55 @@ const MAX_REFUSED_A_DAY: usize = 5;
 const MIN_GRANT: usize = 1 + 32 + 24 + 32 + 16;
 const MAX_GRANT: usize = 1024;
 
-fn request_json(join: &JoinRow, device: Option<&devices::DeviceRow>, now: u64) -> Value {
-    json!({
+/// The request as the caller may see it: the nonces only to its own device and to its approver; the grant only to
+/// its own device.
+fn request_json(
+    join: &JoinRow,
+    device: Option<&devices::DeviceRow>,
+    caller: &str,
+    now: u64,
+) -> Value {
+    let own = join.device_id == caller;
+    let involved = own || join.approver.as_deref() == Some(caller);
+    let mut answer = json!({
         "id": join.id,
         "state": join.shown_state(now),
+        "stage": join.stage(now),
         "created_at": join.created_at,
         "expires_at": join.expires_at,
+        "commitment": encode(&join.commitment),
+        "approver": join.approver,
         "device": device.map(|device| json!({
             "id": device.id,
             "name": device.name,
             "platform": device.platform,
             "public_key": encode(&join.public_key),
         })),
-    })
+    });
+    if involved {
+        answer["approver_nonce"] = json!(join.approver_nonce.as_ref().map(encode));
+        answer["requester_nonce"] = json!(join.requester_nonce.as_ref().map(encode));
+    }
+    if own && join.state == JoinState::Granted {
+        answer["sealed"] = json!(join.sealed.as_ref().map(encode));
+        answer["key_proof"] = json!(join.key_proof.as_ref().map(encode));
+    }
+    answer
+}
+
+#[derive(Deserialize)]
+pub struct AskBody {
+    commitment: String,
 }
 
 /// `POST /v1/join`: the calling device asks for the account key. An open request of the device is answered again.
 pub async fn ask(
     State(state): State<AppState>,
     auth: Auth,
+    ApiJson(body): ApiJson<AskBody>,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
     auth.require(scope::JOIN)?;
+    let commitment = validate::bytes(&body.commitment, 32, "commitment")?;
     let now = state.clock.now();
     let (account, device_id) = (auth.account_id.clone(), auth.device_id.clone());
     let (join, fresh, wake) = state
@@ -82,6 +112,10 @@ pub async fn ask(
                 account_id: account.clone(),
                 device_id: device.id.clone(),
                 public_key: device.public_key.clone(),
+                commitment,
+                approver: None,
+                approver_nonce: None,
+                requester_nonce: None,
                 state: JoinState::Open,
                 sealed: None,
                 key_proof: None,
@@ -140,25 +174,19 @@ pub async fn ask(
 pub async fn list(State(state): State<AppState>, auth: Auth) -> ApiResult<Json<Value>> {
     auth.require(scope::SYNC)?;
     let now = state.clock.now();
-    let account = auth.account_id.clone();
+    let (account, caller) = (auth.account_id.clone(), auth.device_id.clone());
     let requests = state
         .db
         .run(move |conn| {
             let mut out = Vec::new();
             for join in joins::open_of_account(conn, &account, now)? {
                 let device = devices::get(conn, &join.device_id)?;
-                out.push(request_json(&join, device.as_ref(), now));
+                out.push(request_json(&join, device.as_ref(), &caller, now));
             }
             Ok(out)
         })
         .await?;
     Ok(Json(json!({ "requests": requests })))
-}
-
-#[derive(Deserialize)]
-pub struct WaitQuery {
-    #[serde(default)]
-    wait: Option<u64>,
 }
 
 /// The request, when the caller is its device or an enrolled device of its account.
@@ -170,7 +198,7 @@ async fn load(
     if !is_id(id) {
         return Err(ApiError::not_found());
     }
-    let (id, account) = (id.to_owned(), auth.account_id.clone());
+    let id = id.to_owned();
     let (join, device) = state
         .db
         .run(move |conn| {
@@ -180,14 +208,23 @@ async fn load(
         })
         .await?;
     let own = join.device_id == auth.device_id;
-    if join.account_id != account || !(own || auth.enrolled) {
+    if join.account_id != auth.account_id || !(own || auth.enrolled) {
         return Err(ApiError::not_found());
     }
     Ok((join, device))
 }
 
-/// `GET /v1/join/{id}?wait=25`: the request's state. Its own device gets the grant once there is one, and may wait
-/// up to 30 seconds for an answer.
+#[derive(Deserialize)]
+pub struct WaitQuery {
+    #[serde(default)]
+    wait: Option<u64>,
+    /// The stage the caller has seen; the answer comes once the request is past it.
+    #[serde(default)]
+    after: Option<u8>,
+}
+
+/// `GET /v1/join/{id}?wait=25&after=1`: the request, at once or (with `wait`, at most 30 seconds) once it has moved
+/// past the stage `after`.
 pub async fn show(
     State(state): State<AppState>,
     auth: Auth,
@@ -203,10 +240,10 @@ pub async fn show(
     }
     state.rate(&format!("join-read:{}", auth.device_id), 120, 60)?;
     let (mut join, mut device) = load(&state, &auth, &id).await?;
-    let own = join.device_id == auth.device_id;
     let wait = query.wait.unwrap_or(0).min(30);
-    if own && wait > 0 && join.is_open(state.clock.now()) {
-        // Subscribe, then look again: an answer between the look and the wait still wakes this one.
+    let after = query.after.unwrap_or(u8::MAX);
+    if wait > 0 && join.stage(state.clock.now()) <= after {
+        // Subscribe, then look again: a step between the look and the wait still wakes this one.
         let mut subscription = state
             .hub
             .subscribe(
@@ -219,12 +256,12 @@ pub async fn show(
         let deadline = tokio::time::sleep(Duration::from_secs(wait));
         tokio::pin!(deadline);
         let mut shutdown = state.stop_signal();
-        while join.is_open(state.clock.now()) {
+        while join.stage(state.clock.now()) <= after {
             tokio::select! {
                 () = &mut deadline => break,
                 _ = shutdown.changed() => break,
                 received = subscription.events.recv() => match received {
-                    Ok(Event::JoinAnswer { id: answered }) if answered == join.id => {
+                    Ok(Event::JoinUpdate { id: moved }) if moved == join.id => {
                         (join, device) = load(&state, &auth, &id).await?;
                     }
                     Ok(Event::DeviceRemoved { device: removed }) if removed == auth.device_id => {
@@ -237,12 +274,73 @@ pub async fn show(
         }
     }
     let now = state.clock.now();
-    let mut answer = request_json(&join, device.as_ref(), now);
-    if own && join.state == JoinState::Granted {
-        answer["sealed"] = json!(join.sealed.as_ref().map(encode));
-        answer["key_proof"] = json!(join.key_proof.as_ref().map(encode));
+    Ok(Json(request_json(
+        &join,
+        device.as_ref(),
+        &auth.device_id,
+        now,
+    )))
+}
+
+#[derive(Deserialize)]
+pub struct NonceBody {
+    nonce: String,
+}
+
+/// `POST /v1/join/{id}/nonce`: the enrolled device the person opened the request on gives its nonce, and becomes the
+/// one device that may grant it. Giving the same nonce again is answered the same.
+pub async fn approver_nonce(
+    State(state): State<AppState>,
+    auth: Auth,
+    Path(id): Path<String>,
+    ApiJson(body): ApiJson<NonceBody>,
+) -> ApiResult<StatusCode> {
+    auth.require(scope::SYNC)?;
+    let nonce = validate::bytes(&body.nonce, 32, "nonce")?;
+    let (join, _) = load(&state, &auth, &id).await?;
+    if join.device_id == auth.device_id {
+        return Err(ApiError::forbidden());
     }
-    Ok(Json(answer))
+    if join.approver.as_deref() == Some(auth.device_id.as_str()) {
+        return if join.approver_nonce.as_deref() == Some(nonce.as_slice()) {
+            Ok(StatusCode::NO_CONTENT)
+        } else {
+            Err(ApiError::join_claimed())
+        };
+    }
+    let now = state.clock.now();
+    let by = auth.device_id.clone();
+    step(&state, &auth, &join.id, move |tx, id| {
+        joins::set_approver(tx, id, &by, &nonce, now)
+    })
+    .await
+    .map_err(|error| {
+        if error.code == "join_closed" && join.is_open(now) {
+            ApiError::join_claimed()
+        } else {
+            error
+        }
+    })
+}
+
+/// `POST /v1/join/{id}/reveal`: the asking device reveals its nonce, after the approver gave one.
+pub async fn reveal(
+    State(state): State<AppState>,
+    auth: Auth,
+    Path(id): Path<String>,
+    ApiJson(body): ApiJson<NonceBody>,
+) -> ApiResult<StatusCode> {
+    auth.require(scope::JOIN)?;
+    let nonce = validate::bytes(&body.nonce, 32, "nonce")?;
+    let (join, _) = load(&state, &auth, &id).await?;
+    if join.device_id != auth.device_id {
+        return Err(ApiError::forbidden());
+    }
+    let now = state.clock.now();
+    step(&state, &auth, &join.id, move |tx, id| {
+        joins::reveal(tx, id, &nonce, now)
+    })
+    .await
 }
 
 #[derive(Deserialize)]
@@ -251,8 +349,9 @@ pub struct GrantBody {
     key_proof: String,
 }
 
-/// `POST /v1/join/{id}/grant`: an enrolled device hands the account key over, sealed to the asking device, with the
-/// key proof it made for that device. The asking device holds the key from now on.
+/// `POST /v1/join/{id}/grant`: the approver hands the account key over, sealed to the asking device, with the key
+/// proof it made for that device. Only once both nonces are in (both devices could show the code). The asking device
+/// holds the key from now on.
 pub async fn grant(
     State(state): State<AppState>,
     auth: Auth,
@@ -264,49 +363,65 @@ pub async fn grant(
         .filter(|sealed| (MIN_GRANT..=MAX_GRANT).contains(&sealed.len()))
         .ok_or_else(|| ApiError::bad_request("sealed"))?;
     let proof = validate::bytes(&body.key_proof, 32, "key_proof")?;
-    answer(&state, &auth, &id, Some((sealed, proof))).await
+    let (join, _) = load(&state, &auth, &id).await?;
+    let now = state.clock.now();
+    if join.approver.as_deref() != Some(auth.device_id.as_str()) {
+        return Err(ApiError::forbidden());
+    }
+    if join.stage(now) != 2 {
+        return Err(ApiError::join_closed());
+    }
+    let (by, device) = (auth.device_id.clone(), join.device_id.clone());
+    step(&state, &auth, &join.id, move |tx, id| {
+        let answered = joins::answer(
+            tx,
+            id,
+            JoinState::Granted,
+            Some((&sealed, &proof)),
+            &by,
+            now,
+        )?;
+        if answered {
+            devices::enroll(tx, &device, Some(&proof))?;
+        }
+        Ok(answered)
+    })
+    .await
 }
 
-/// `POST /v1/join/{id}/deny`.
+/// `POST /v1/join/{id}/deny`: any enrolled device refuses the request, or the asking device withdraws it.
 pub async fn deny(
     State(state): State<AppState>,
     auth: Auth,
     Path(id): Path<String>,
 ) -> ApiResult<StatusCode> {
-    auth.require(scope::SYNC)?;
-    answer(&state, &auth, &id, None).await
-}
-
-async fn answer(
-    state: &AppState,
-    auth: &Auth,
-    id: &str,
-    grant: Option<(Vec<u8>, Vec<u8>)>,
-) -> ApiResult<StatusCode> {
-    let (join, _) = load(state, auth, id).await?;
-    if join.device_id == auth.device_id {
-        // A device does not answer its own request.
-        return Err(ApiError::forbidden());
+    let (join, _) = load(&state, &auth, &id).await?;
+    let own = join.device_id == auth.device_id;
+    if !own {
+        auth.require(scope::SYNC)?;
     }
     let now = state.clock.now();
     let by = auth.device_id.clone();
+    step(&state, &auth, &join.id, move |tx, id| {
+        joins::answer(tx, id, JoinState::Denied, None, &by, now)
+    })
+    .await
+}
+
+/// Runs one step on the request in a transaction, refusing when it does not apply any more, and tells whoever waits.
+async fn step(
+    state: &AppState,
+    auth: &Auth,
+    id: &str,
+    work: impl FnOnce(&rusqlite::Transaction<'_>, &str) -> rusqlite::Result<bool> + Send + 'static,
+) -> ApiResult<StatusCode> {
+    let owned = id.to_owned();
     state
         .db
         .run(move |conn| {
             let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-            let state_now = if grant.is_some() {
-                JoinState::Granted
-            } else {
-                JoinState::Denied
-            };
-            let given = grant
-                .as_ref()
-                .map(|(sealed, proof)| (sealed.as_slice(), proof.as_slice()));
-            if !joins::answer(&tx, &join.id, state_now, given, &by, now)? {
+            if !work(&tx, &owned)? {
                 return Err(ApiError::join_closed());
-            }
-            if let Some((_, proof)) = &grant {
-                devices::enroll(&tx, &join.device_id, Some(proof))?;
             }
             tx.commit()?;
             Ok(())
@@ -314,6 +429,6 @@ async fn answer(
         .await?;
     state
         .hub
-        .publish(&auth.account_id, Event::JoinAnswer { id: id.to_owned() });
+        .publish(&auth.account_id, Event::JoinUpdate { id: id.to_owned() });
     Ok(StatusCode::NO_CONTENT)
 }

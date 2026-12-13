@@ -118,7 +118,7 @@ pub async fn stream(State(state): State<AppState>, auth: Auth) -> Result<Respons
                 // A device without the account key asks for it (docs/federated-sign-in.md 4.3). Every stream
                 // here belongs to an enrolled device: a pending one has neither `sync` nor `inbox`.
                 Ok(Event::Join { id }) => sse("join", &json!({ "id": id })),
-                Ok(Event::JoinAnswer { .. }) => continue,
+                Ok(Event::JoinUpdate { id }) => sse("join-update", &json!({ "id": id })),
                 Err(RecvError::Lagged(_)) => sse("resync", &json!({})),
                 Err(RecvError::Closed) => return,
             };
@@ -220,7 +220,7 @@ pub async fn poll(
                     Ok(Event::Join { .. }) => {
                         return Ok(Json(json!({ "changed": true, "heads": heads, "inbox": inbox_seq, "join": true })));
                     }
-                    Ok(Event::JoinAnswer { .. }) => continue,
+                    Ok(Event::JoinUpdate { .. }) => continue,
                     Ok(Event::Inbox { device: target, .. }) if target != device => continue,
                     Ok(Event::DeviceRemoved { device: removed }) if removed == device => return Err(ApiError::unauthorized()),
                     Ok(Event::DeviceRemoved { .. }) => continue,

@@ -68,20 +68,26 @@ CREATE TABLE identities (
 );
 CREATE INDEX identities_by_account ON identities (account_id);
 
--- A device without the account key asks the devices that have it. A grant is the account key sealed to the asking
--- device's public key; the server cannot open it.
+-- A device without the account key asks the devices that have it. The match code both show comes from a commitment
+-- and two nonces exchanged in turn (the asking device commits, one enrolled device gives its nonce, the asking device
+-- reveals its own), so that the server, which passes everything along, cannot pick a key that gives the same code.
+-- A grant is the account key sealed to the asking device's public key; the server cannot open it.
 CREATE TABLE join_requests (
-    id          TEXT    PRIMARY KEY,
-    account_id  TEXT    NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
-    device_id   TEXT    NOT NULL REFERENCES devices (id) ON DELETE CASCADE,
-    public_key  BLOB    NOT NULL,
-    state       TEXT    NOT NULL,
-    sealed      BLOB,
-    key_proof   BLOB,
-    answered_by TEXT,
-    created_at  INTEGER NOT NULL,
-    expires_at  INTEGER NOT NULL,
-    answered_at INTEGER
+    id              TEXT    PRIMARY KEY,
+    account_id      TEXT    NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    device_id       TEXT    NOT NULL REFERENCES devices (id) ON DELETE CASCADE,
+    public_key      BLOB    NOT NULL,
+    commitment      BLOB    NOT NULL,
+    approver        TEXT,
+    approver_nonce  BLOB,
+    requester_nonce BLOB,
+    state           TEXT    NOT NULL,
+    sealed          BLOB,
+    key_proof       BLOB,
+    answered_by     TEXT,
+    created_at      INTEGER NOT NULL,
+    expires_at      INTEGER NOT NULL,
+    answered_at     INTEGER
 );
 CREATE INDEX join_requests_by_account ON join_requests (account_id, created_at);
 CREATE INDEX join_requests_by_device ON join_requests (device_id);

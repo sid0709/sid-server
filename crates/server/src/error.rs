@@ -195,6 +195,14 @@ impl ApiError {
         )
     }
 
+    pub fn join_claimed() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "join_claimed",
+            "another device is answering this request",
+        )
+    }
+
     pub fn join_closed() -> Self {
         Self::new(
             StatusCode::CONFLICT,

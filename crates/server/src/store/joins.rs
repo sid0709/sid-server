@@ -1,5 +1,8 @@
 //! Join requests: a device without the account key asks the account's enrolled devices for it, and one of them
 //! answers with a grant (the key sealed to the asking device) or a refusal (`docs/federated-sign-in.md` 4.3).
+//!
+//! Before an answer, the match code is set up in turn: the asking device commits to a nonce, one enrolled device (the
+//! approver) gives its own nonce, then the asking device reveals its nonce. Each step happens once.
 
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 
@@ -42,6 +45,13 @@ pub struct JoinRow {
     pub account_id: String,
     pub device_id: String,
     pub public_key: Vec<u8>,
+    /// `SHA-256("sid-join-commit-v1" || 0 || public_key || requester_nonce)`, given with the request.
+    pub commitment: Vec<u8>,
+    /// The enrolled device that gave its nonce, and the nonce.
+    pub approver: Option<String>,
+    pub approver_nonce: Option<Vec<u8>>,
+    /// The asking device's nonce, revealed after the approver's.
+    pub requester_nonce: Option<Vec<u8>>,
     pub state: JoinState,
     pub sealed: Option<Vec<u8>>,
     pub key_proof: Option<Vec<u8>>,
@@ -62,9 +72,24 @@ impl JoinRow {
     pub fn is_open(&self, now: u64) -> bool {
         self.state == JoinState::Open && self.expires_at > now
     }
+
+    /// How far the request has come, for waiting on it: 0 asked, 1 an approver gave its nonce, 2 the asking device
+    /// revealed its nonce, 3 answered or expired.
+    pub fn stage(&self, now: u64) -> u8 {
+        if !self.is_open(now) {
+            3
+        } else if self.requester_nonce.is_some() {
+            2
+        } else if self.approver_nonce.is_some() {
+            1
+        } else {
+            0
+        }
+    }
 }
 
-const COLUMNS: &str = "id, account_id, device_id, public_key, state, sealed, key_proof, answered_by, created_at, expires_at";
+const COLUMNS: &str = "id, account_id, device_id, public_key, commitment, approver, approver_nonce, \
+    requester_nonce, state, sealed, key_proof, answered_by, created_at, expires_at";
 
 fn read(row: &Row<'_>) -> rusqlite::Result<JoinRow> {
     Ok(JoinRow {
@@ -72,24 +97,29 @@ fn read(row: &Row<'_>) -> rusqlite::Result<JoinRow> {
         account_id: row.get(1)?,
         device_id: row.get(2)?,
         public_key: row.get(3)?,
-        state: JoinState::parse(&row.get::<_, String>(4)?),
-        sealed: row.get(5)?,
-        key_proof: row.get(6)?,
-        answered_by: row.get(7)?,
-        created_at: from_db(row.get(8)?),
-        expires_at: from_db(row.get(9)?),
+        commitment: row.get(4)?,
+        approver: row.get(5)?,
+        approver_nonce: row.get(6)?,
+        requester_nonce: row.get(7)?,
+        state: JoinState::parse(&row.get::<_, String>(8)?),
+        sealed: row.get(9)?,
+        key_proof: row.get(10)?,
+        answered_by: row.get(11)?,
+        created_at: from_db(row.get(12)?),
+        expires_at: from_db(row.get(13)?),
     })
 }
 
 pub fn insert(tx: &Transaction<'_>, join: &JoinRow) -> rusqlite::Result<()> {
     tx.execute(
-        "INSERT INTO join_requests (id, account_id, device_id, public_key, state, created_at, expires_at) \
-         VALUES (?1, ?2, ?3, ?4, 'open', ?5, ?6)",
+        "INSERT INTO join_requests (id, account_id, device_id, public_key, commitment, state, created_at, expires_at) \
+         VALUES (?1, ?2, ?3, ?4, ?5, 'open', ?6, ?7)",
         params![
             join.id,
             join.account_id,
             join.device_id,
             join.public_key,
+            join.commitment,
             db_int(join.created_at),
             db_int(join.expires_at)
         ],
@@ -148,6 +178,32 @@ pub fn made_and_refused(
     Ok((made as usize, refused as usize))
 }
 
+/// The first enrolled device to look at the request gives its nonce; false when another did already or the request
+/// is not open.
+pub fn set_approver(
+    tx: &Transaction<'_>,
+    id: &str,
+    approver: &str,
+    nonce: &[u8],
+    now: u64,
+) -> rusqlite::Result<bool> {
+    Ok(tx.execute(
+        "UPDATE join_requests SET approver = ?2, approver_nonce = ?3 \
+         WHERE id = ?1 AND state = 'open' AND expires_at > ?4 AND approver IS NULL",
+        params![id, approver, nonce, db_int(now)],
+    )? > 0)
+}
+
+/// The asking device reveals its nonce, once an approver gave one; false otherwise.
+pub fn reveal(tx: &Transaction<'_>, id: &str, nonce: &[u8], now: u64) -> rusqlite::Result<bool> {
+    Ok(tx.execute(
+        "UPDATE join_requests SET requester_nonce = ?2 \
+         WHERE id = ?1 AND state = 'open' AND expires_at > ?3 AND approver IS NOT NULL \
+         AND requester_nonce IS NULL",
+        params![id, nonce, db_int(now)],
+    )? > 0)
+}
+
 /// Answers a request that is still waiting; false when it is not (answered already, expired, or not there).
 pub fn answer(
     tx: &Transaction<'_>,
@@ -197,6 +253,10 @@ mod tests {
             account_id: "a1".into(),
             device_id: "d2".into(),
             public_key: vec![2; 32],
+            commitment: vec![3; 32],
+            approver: None,
+            approver_nonce: None,
+            requester_nonce: None,
             state: JoinState::Open,
             sealed: None,
             key_proof: None,
@@ -207,7 +267,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn requests_are_answered_once_and_counted() {
+    async fn requests_go_through_their_steps_once_and_are_counted() {
         let db = Db::open(&DatabaseLocation::Memory).unwrap();
         db.run(|conn| {
             let tx = conn.transaction()?;
@@ -234,11 +294,22 @@ mod tests {
             assert_eq!(open_of_device(conn, "d2", 1_200)?.unwrap().id, "j2");
             assert_eq!(open_of_account(conn, "a1", 1_200)?.len(), 2);
             let tx = conn.transaction()?;
+            // The asking device cannot reveal before an approver gave its nonce; a second approver is refused.
+            assert!(!reveal(&tx, "j1", &[5; 32], 1_200)?);
+            assert!(set_approver(&tx, "j1", "d1", &[4; 32], 1_200)?);
+            assert!(!set_approver(&tx, "j1", "d9", &[9; 32], 1_200)?);
+            assert!(reveal(&tx, "j1", &[5; 32], 1_200)?);
+            assert!(!reveal(&tx, "j1", &[6; 32], 1_200)?);
+            tx.commit()?;
+            let stepped = get(conn, "j1")?.unwrap();
+            assert_eq!(stepped.stage(1_200), 2);
+            assert_eq!(stepped.approver.as_deref(), Some("d1"));
+            let tx = conn.transaction()?;
             assert!(answer(
                 &tx,
                 "j1",
                 JoinState::Granted,
-                Some((&[7; 90], &[8; 32])),
+                Some((&[7; 105], &[8; 32])),
                 "d1",
                 1_200
             )?);
@@ -247,7 +318,8 @@ mod tests {
             tx.commit()?;
             let granted = get(conn, "j1")?.unwrap();
             assert_eq!(granted.shown_state(1_300), "granted");
-            assert_eq!(granted.sealed, Some(vec![7; 90]));
+            assert_eq!(granted.stage(1_300), 3);
+            assert_eq!(granted.sealed, Some(vec![7; 105]));
             // j2 runs out unanswered, and an expired request takes no answer either.
             let later = 1_100 + TTL_SECONDS + 1;
             assert_eq!(get(conn, "j2")?.unwrap().shown_state(later), "expired");
@@ -256,7 +328,7 @@ mod tests {
                 &tx,
                 "j2",
                 JoinState::Granted,
-                Some((&[7; 90], &[8; 32])),
+                Some((&[7; 105], &[8; 32])),
                 "d1",
                 later
             )?);

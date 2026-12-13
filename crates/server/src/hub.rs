@@ -24,8 +24,8 @@ pub enum Event {
     AccountDeleted,
     /// A device without the account key asks for it: the enrolled devices are told.
     Join { id: String },
-    /// A join request was answered: its device, waiting on it, is told.
-    JoinAnswer { id: String },
+    /// A join request moved on (a nonce was given or revealed, or it was answered): whoever waits on it is told.
+    JoinUpdate { id: String },
 }
 
 struct Entry {

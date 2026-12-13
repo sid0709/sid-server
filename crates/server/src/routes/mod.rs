@@ -118,6 +118,8 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/recovery/enroll", post(accounts::recovery_enroll))
         .route("/v1/join", get(join::list).post(join::ask))
         .route("/v1/join/{id}", get(join::show))
+        .route("/v1/join/{id}/nonce", post(join::approver_nonce))
+        .route("/v1/join/{id}/reveal", post(join::reveal))
         .route("/v1/join/{id}/grant", post(join::grant))
         .route("/v1/join/{id}/deny", post(join::deny))
         .route("/v1/devices", get(devices::list))
