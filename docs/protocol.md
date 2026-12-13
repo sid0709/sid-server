@@ -2,7 +2,7 @@
 
 This is the contract between `sid-server` (this repository, `crates/server`) and the client library `account` (the Sid repository, `crates/account`). Both were written together; when one changes, this file changes first. `docs/security.md` explains what the design protects and what it cannot.
 
-Contents: 1 Goals and vocabulary, 2 Conventions, 3 Keys and formats, 4 Account flows, 5 Sessions, 6 Devices, 7 Sync, 8 Send-tab, 9 Events, 10 Limits, 11 Errors, 12 What the server stores, 13 Versioning.
+Contents: 1 Goals and vocabulary, 2 Conventions, 3 Keys and formats, 4 Account flows, 5 Sessions, 6 Devices, 7 Sync, 8 Send-tab, 9 Events, 10 Limits, 11 Errors, 12 What the server stores, 13 Versioning, 14 Identity providers and join requests.
 
 ## 1. Goals and vocabulary
 
@@ -30,7 +30,7 @@ Contents: 1 Goals and vocabulary, 2 Conventions, 3 Keys and formats, 4 Account f
 - **Binary values are base64url without padding** (RFC 4648 section 5, `A-Za-z0-9-_`), everywhere: keys, ciphertext, ids, tokens. The server rejects padding and the standard alphabet. Written `b64u(n)` for n bytes.
 - Identifiers (`account_id`, `device_id`, record `id`, inbox message `id`) are 16 bytes as `b64u(16)`, 22 characters.
 - Server times (`created_at`, `expires_at`, `last_seen_at`, `access_expires_at`, `time`) are Unix **seconds**. A record's `updated_at` is made by the client in Unix **milliseconds**.
-- Authentication: `Authorization: Bearer <access token>`. The access token is a `crates/token` token: `v1.<payload>.<signature>`, Ed25519, 15 minutes, scopes `account`, `sync`, `inbox`, `alias`, `relay`. Claims: `sub` = account id, `dev` = device id. The account server also checks on every request that the device still exists, so removing a device takes effect at once on this server; a service that only checks the signature (aliases, relay) notices within 15 minutes.
+- Authentication: `Authorization: Bearer <access token>`. The access token is a `crates/token` token: `v1.<payload>.<signature>`, Ed25519, 15 minutes, scopes `account`, `sync`, `inbox`, `alias`, `relay` and `join` (section 14). Claims: `sub` = account id, `dev` = device id. The account server also checks on every request that the device still exists, so removing a device takes effect at once on this server; a service that only checks the signature (aliases, relay) notices within 15 minutes.
 - Errors: a non-2xx answer carries `{"error": {"code": "...", "message": "..."}}`, plus `"retry_after"` (seconds) on 429. Codes are listed in section 11 and never change meaning. `message` is for logs, not for people.
 - The server never logs bodies, record ids, email addresses or client addresses. Client addresses live in memory for rate limiting only.
 - Request size limits: 1 MiB (+ framing) for record batches, 64 KiB for everything else.
@@ -304,6 +304,9 @@ Fallback for networks that break streams: `GET /v1/events/poll?wait=25&heads=boo
 | Sync calls | 600 a minute per account |
 | Send-tab | 30 a minute per sending device |
 | Event streams | 8 per account |
+| Provider sign-in | nonces 20 a minute per address; sign-ins 10 a minute per address and per identity |
+| Join requests | one open per device; 10 a day per account, none more that day after 5 refused or unanswered |
+| Recovery enroll | 5 an hour per address; a wrong recovery key counts toward a lock-out per account |
 
 Limits are counted in memory and forgotten after their window; the server keeps no address longer than that.
 
@@ -319,6 +322,8 @@ One table; the code is stable, the message is not.
 | 401 | `unauthorized` | No token, bad token, expired token, or the device was removed |
 | 401 | `invalid_credentials` | Wrong email or password or recovery key (the same for an unknown email) |
 | 401 | `invalid_refresh` | Refresh token unknown, expired or already used (its family is revoked) |
+| 401 | `invalid_identity` | An ID token was refused (signature, claims, a spent or unknown nonce), or names an identity that is not the account's |
+| 401 | `invalid_ticket` | A sign-up ticket is unknown, spent or older than ten minutes |
 | 403 | `forbidden` | The token lacks the scope |
 | 403 | `email_unverified` | The operator requires a verified address |
 | 403 | `registration_closed` | Sign-up is closed or the invite is wrong |
@@ -327,6 +332,12 @@ One table; the code is stable, the message is not.
 | 409 | `email_taken` | Registration for an address that has an account |
 | 409 | `device_exists` | The device id belongs to another account or another key |
 | 409 | `device_limit` | The account has the most devices it may (50); remove one first |
+| 409 | `identity_taken` | The identity belongs to another account |
+| 409 | `keys_exist` / `no_keys` | The account has its keys already / has none yet (a website sign-up) |
+| 409 | `has_password` / `no_password` | The call is for accounts without / with a password |
+| 409 | `last_sign_in` | Unlinking would leave the account no way to sign in |
+| 409 | `already_enrolled` | The device holds the account key already |
+| 409 | `join_claimed` / `join_closed` | Another device is answering the join request / it was answered or ran out |
 | 413 | `payload_too_large` | Body, record or message over its limit |
 | 413 | `quota_exceeded` | The account would be over its quota (`used`, `limit` in the body) |
 | 429 | `rate_limited` | Too many requests (`retry_after`) |
@@ -338,8 +349,10 @@ One table; the code is stable, the message is not.
 
 | Table | Holds | Readable by the operator |
 |---|---|---|
-| accounts | id, email, created time, verified time, KDF parameters, `Argon2id(auth_key)` with its salt, `wrapped_ak`, `recovery_wrapped_ak`, `Argon2id(recovery_auth)`, byte counters | email, times, parameters; the rest is not usable without the password or the recovery key |
-| devices | id, name, platform, public key, key proof, times, push token | all of it |
+| accounts | id, email (none for a provider account without a verified one), created time, verified time, KDF parameters, `Argon2id(auth_key)` with its salt, `wrapped_ak` (these four only with a password), `recovery_wrapped_ak`, `Argon2id(recovery_auth)`, `ak_check` (provider accounts), byte counters | email, times, parameters; the rest is not usable without the password or the recovery key |
+| devices | id, name, platform, public key, key proof, whether it holds the account key, times, push token | all of it |
+| identities | provider, `SHA-256` of the provider's issuer and the person's subject there, the address it gave, created time | the address; the subject only by guessing it |
+| join_requests | the asking device and its key, commitment, approver, the approver's one-time key and both nonces, the sealed grant and key proof, state, times; kept a day after it closes | everything except the grant's contents |
 | refresh_tokens | SHA-256 of each token, family, device, times | hashes only |
 | records | account, collection, record id, seq, `updated_at`, writing device, deleted flag, schema, ciphertext, size, server time | everything except the contents |
 | heads | per account and collection: seq, epoch, horizon | all of it |
@@ -348,4 +361,66 @@ One table; the code is stable, the message is not.
 
 ## 13. Versioning and compatibility
 
-`GET /v1/info` (no auth) answers `{"api": 1, "name": "sid-server", "time": <unix seconds>, "registration": "open", "email_verification": "off", "kdf": {...}, "limits": {...}, "collections": [...], "push": ["apns", "fcm"]}`. A client compares `api` and the schema numbers it knows: a record with a higher `schema` than the client understands is kept as it is and not applied (it is never rewritten by an older client), so an old Sid cannot damage data written by a newer one.
+`GET /v1/info` (no auth) answers `{"api": 1, "name": "sid-server", "time": <unix seconds>, "registration": "open", "email_verification": "off", "kdf": {...}, "limits": {...}, "collections": [...], "push": ["apns", "fcm"], "providers": ["google"]}`. A client compares `api` and the schema numbers it knows: a record with a higher `schema` than the client understands is kept as it is and not applied (it is never rewritten by an older client), so an old Sid cannot damage data written by a newer one.
+
+## 14. Identity providers and join requests
+
+The design and its reasons are in `federated-sign-in.md`; this section is the wire. A server whose `GET /v1/info` lists no `providers` answers `404` to every call below except the join calls of password accounts linked to a provider (none exist then).
+
+### 14.1 Signing in with a provider
+
+1. `POST /v1/auth/nonce` (no auth) gives `{"nonce": "b64u(32)", "expires_at"}`. A nonce works once, for five minutes. The client hands it to the provider, which copies it into the ID token.
+2. `POST /v1/auth/provider` (no auth) `{"provider": "google", "id_token", "nonce", "device": {"id", "name", "platform", "public_key"}}`. The server checks the token (RS256 against the provider's published keys, `iss`, `aud` one of Sid's client ids with `azp` when there are several audiences, `exp`, `iat` within ten minutes, the nonce issued here and unused) and spends the nonce. The identity is `SHA-256("sid-identity-v1" || 0 || provider || 0 || issuer || 0 || sub)`; the address is kept only when `email_verified` is true.
+   - No account has the identity: `{"status": "none", "signup": "<ticket>", "email", "expires_at"}`. The ticket stands for the verified identity for ten minutes, once, so that sign-up needs no second sign-in at the provider.
+   - An account has it: `{"status": "account", "account_id", "device_id", "email", "enrolled", "new_device", "keys", "password", "recovery", "ak_check", "session"}`. A device the account did not know is entered **without the account key** (`enrolled: false`); its session has the scopes `account` and `join` only (`account` only for platform `web`).
+3. Accounts are never joined by address: an ID token whose verified address belongs to another account gets `409 email_taken` at sign-up, and the person links the provider from inside that account (14.4).
+
+### 14.2 Accounts made with a provider
+
+`POST /v1/accounts` with `{"identity": {"ticket"}, "device": {...}}` and, from an app, the keys made on the device:
+
+```
+account_id          = b64u(16), chosen by the client (the wraps name it)
+recovery.wrapped_ak = 0x01 || nonce(24) || XChaCha20-Poly1305(recovery_wrap, nonce, AK, aad = "sid-ak-recovery-v2" || 0 || account_id)
+ak_check            = HMAC-SHA256(HKDF(AK, info = "sid ak check v1", 32), "sid-ak-check-v1" || 0 || account_id)
+device.key_proof    as in 3.6
+```
+
+`account_id`, `recovery`, `ak_check` and the device's `key_proof` come together or not at all. With them the device is enrolled; without them (the website, platform `web`, which may not send keys) the account is **keyless** until the first app device signs in and makes them: `POST /v1/account/keys` (scope `join`) `{"recovery", "ak_check", "key_proof"}`, `409 keys_exist` when it has them. Answer `201 {"account_id", "device_id", "session", "enrolled", "email_verification": "off"}`; a provider's verified address counts as verified.
+
+### 14.3 Getting the key onto a device
+
+**Join requests.** The asking device (scope `join`) and one enrolled device, the approver (scope `sync`), exchange in this order:
+
+```
+commitment = SHA-256("sid-join-commit-v1" || 0 || requester_key || requester_nonce)
+code       = u32be(SHA-256("sid-join-code-v1" || 0 || account_id || 0 || request_id || 0 || requester_key || approver_key
+                           || requester_nonce || approver_nonce)[..4]) mod 1 000 000, six digits
+grant      = 0x01 || approver_key || nonce(24) || XChaCha20-Poly1305(k, nonce, AK, aad = "sid-join-v1" || 0 || requester_device_id || 0 || request_id)
+k          = HKDF(ikm = X25519(approver_secret, requester_key), salt = approver_key || requester_key, info = "sid join v1", 32)
+```
+
+| Step | Call |
+|---|---|
+| Ask | `POST /v1/join` `{"commitment"}`: `201 {"id", "created_at", "expires_at"}` (ten minutes), or `200` with the device's open request. `409 already_enrolled`, `409 no_keys`. Enrolled devices get the event `join` (`{"id"}`) and, when they have no stream, a push with no content. |
+| List | `GET /v1/join` (scope `sync`): `{"requests": [...]}`, the open ones. |
+| Read | `GET /v1/join/{id}?wait=25&after=<stage>`: the request (`id`, `state` open/granted/denied/expired, `stage` 0 asked, 1 approver's nonce in, 2 requester's nonce in, 3 closed, `device` with its `public_key`, `commitment`, `approver`; to the asking device and the approver also `approver_key`, `approver_nonce`, `requester_nonce`; to the asking device once granted `sealed` and `key_proof`). With `wait` the answer comes once the stage is past `after`, or after at most 30 seconds. Readable by its own device with any scope, and by the account's enrolled devices. |
+| Approver's nonce | `POST /v1/join/{id}/nonce` `{"nonce": b64u(32), "public_key": b64u(32)}`, the approver's one-time X25519 key. The first enrolled device to give one becomes the only one that may grant; another gets `409 join_claimed`. |
+| Reveal | `POST /v1/join/{id}/reveal` `{"nonce"}`, by the asking device, only after the approver's nonce is in. |
+| Grant | `POST /v1/join/{id}/grant` `{"sealed", "key_proof"}`, by the approver, only at stage 2, with `sealed` from its one-time key. The asking device is enrolled at once with that key proof. |
+| Deny | `POST /v1/join/{id}/deny`, by any enrolled device, or by the asking device to withdraw. |
+
+Every step sends `join-update` (`{"id"}`) to the account's streams. The approver checks the revealed nonce against the commitment before it shows the code, and grants only when the person says the codes match. The asking device takes a grant only for the approver key its own code covered, and checks the key against `ak_check`.
+
+**Recovery key.** `POST /v1/recovery/enroll` (scope `join`) `{"recovery_auth"}` gives `{"wrapped_ak", "ak_check", "email"}` and enrolls the device (lock-out per account as 4.3); the device unwraps (the `v2` label for an account with `ak_check`, the email label otherwise), checks `ak_check`, and sets its key proof (6). No other device is signed out.
+
+**Password.** A pending device of an account that has a password signs in with it (4.3) under its own device id and key; the server recognizes the device and enrolls it.
+
+**Starting over.** `POST /v1/account/reset-keys` (scope `join`) `{"identity": {"provider", "id_token", "nonce"}, "recovery", "ak_check", "key_proof"}`, for an account without a password (`409 has_password`), with a sign-in at one of its identities: every record, message, join request and other device goes; the new keys and this device stay.
+
+### 14.4 Identities and proofs
+
+- `POST /v1/account/identities` (scope `account`) `{"provider", "id_token", "nonce"}` links an identity: `201`, or `200` when it is the account's already, `409 identity_taken` when it is another's. At most ten. `DELETE /v1/account/identities/{id}` unlinks; `409 last_sign_in` for the last identity of an account without a password.
+- `GET /v1/account` adds `"password"`, `"keys"`, `"enrolled"` (the caller) and `"identities": [{"id", "provider", "email", "created_at"}]`; `kdf` is `null` without a password.
+- Deletion, export and a new recovery key (4.4, 4.6) take `{"auth_key"}` or `{"identity": {"provider", "id_token", "nonce"}}`: the second is a sign-in at one of the account's identities for a nonce of this server, so made in the last five minutes.
+

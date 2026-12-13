@@ -7,7 +7,7 @@ This is the threat model of `sid-server` and the client library `account`: what 
 | Asset | Where it lives | Protected by |
 |---|---|---|
 | The content of bookmarks, history, saved passwords, autofill addresses, open tabs, settings, extensions, reading list | Encrypted on the device, stored by the server as ciphertext | The account key (AK), which the server never has |
-| The account key | On each signed-in device (the platform's secure store); on the server only wrapped | The password (via Argon2id) and the recovery key |
+| The account key | On each signed-in device (the platform's secure store); on the server only wrapped | The password (via Argon2id) and the recovery key; for an account made with Google, the recovery key alone, and a device gets it from another device of the person's (section 11) |
 | The password | Nowhere. It never leaves the device | n/a |
 | Pages sent between devices (send-tab) | Sealed to the target device's key; the server relays ciphertext for up to seven days | X25519 sealed box, plus a tag only a holder of AK can make |
 | Sessions | Access token (15 minutes), refresh token (rotating) | Ed25519 signature, hashing, rotation, reuse detection |
@@ -64,6 +64,9 @@ The server is not trusted with content. What it can still do, and what the clien
 | Give an old version of a record a newer time so that it wins | `updated_at` is bound into the ciphertext too: the old version does not open under the new time. |
 | Turn a record into a deletion, or make up a deletion | Deletions are sealed with the account key and bound to the time; a forged one does not open. A hostile server cannot make a client delete data it holds. (It can drop its own copy, which is withholding.) |
 | Substitute a device's public key to read sent tabs | A device's key carries a proof made with AK; senders refuse a device without a valid proof. The server cannot make one. |
+| Sign its own device in to a Google account's Sid account | The device is pending: it gets no account key and no sync scope. A key comes only from an enrolled device after the person compares codes, or from the recovery key (section 11). |
+| Swap a joining device's key, or the key the grant comes from | The match code covers both devices' keys and two nonces exchanged in commit-then-reveal order, so the server must choose its keys before it can know either code: the codes differ but for a one-in-a-million chance a try, and an account may try ten times a day. |
+| Forge a grant | A grant is sealed from the approver's one-time key, which the code covers; the server has neither side's secret and cannot make one the asking device opens. |
 | Inject a send-tab message "from your other device" | The message carries a tag only a holder of AK can make, over the sender, recipient, id, address, title and time. A wrong tag is dropped and the message removed. |
 | Replay an old send-tab message | Dropped when older than eight days; shown once per run when repeated. A replay inside the window after a restart can show a page the person did send once, nothing more. |
 | **Withhold** records, a deletion or a message | **Not detectable.** A device sees only what it is given. A missing record looks like a record that does not exist. |
@@ -86,7 +89,7 @@ Everything above assumes the devices are not compromised. A device that holds AK
 - Logs carry the route pattern, status and duration, never a path with ids, a query, a body, an email or an address. Rate limits are counted in memory and forgotten.
 - Every answer says `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; the one HTML page (the mailed verification link) sends a restrictive CSP and `X-Frame-Options: DENY`, and confirms with a button so a mail scanner that opens links does not confirm for the person.
 - TLS and HSTS come from the reverse proxy (`deploy/core/Caddyfile`). The service itself speaks plain HTTP and should be reachable from the proxy only.
-- Dependencies are the RustCrypto crates for every primitive (`argon2`, `chacha20poly1305`, `hkdf`, `hmac`, `sha2`, `x25519-dalek`, `subtle`, `zeroize`) and `ed25519-dalek` for tokens. There is no home-made primitive.
+- Dependencies are the RustCrypto crates for every primitive (`argon2`, `chacha20poly1305`, `hkdf`, `hmac`, `sha2`, `x25519-dalek`, `subtle`, `zeroize`) and `ed25519-dalek` for tokens. The server checks providers' ID tokens (RS256, keys of 2048 to 8192 bits only) with `ring`, which already does its TLS and the APNs signature. There is no home-made primitive.
 
 ## 9. Not done, on purpose or for later
 
@@ -97,6 +100,7 @@ Everything above assumes the devices are not compromised. A device that holds AK
 - Moving the lock-out counters and rate limits to the database (they reset on restart; one service instance is assumed).
 - A push sender for FCM (APNs sends; for FCM the trait, configuration and call site exist; `deploy.md` says what an implementation needs).
 - A cross-device check that a collection was not truncated: `GET /v1/sync` gives heads, and nothing signs them.
+- For provider accounts: a confirmation on an enrolled device, or 72 hours' wait without one, before the website deletes an account (`federated-sign-in.md` 4.6); a password added to a provider account later (4.8). Today a fresh sign-in at one of the account's identities deletes it.
 
 ## 10. Where each property is tested
 
@@ -114,3 +118,21 @@ Everything above assumes the devices are not compromised. A device that holds AK
 | Send-tab seal, forged message, replay window | `crypto::sealed::tests`, interop `send_tab_reaches_one_device_and_a_forged_message_is_dropped`, `a_message_the_server_keeps_beyond_its_time_is_taken_for_a_replay` |
 | The server's database holds no readable content | interop `two_devices_share_...` (the export contains none of the words) |
 | Quota, clock skew, pagination, offline queue | interop `a_full_account_a_wrong_clock_...`, `many_records_travel_in_pages_and_batches`, `edits_made_offline_wait_in_the_queue_...` |
+| ID tokens: signature, issuer, audience, age, nonce; one use of a nonce and a ticket | `oidc::jwt::tests`, `oidc::tests`, `oidc::memory::tests`, interop `a_device_without_the_key_may_not_sync_or_widen_its_session` |
+| A pending device gets neither the key nor the sync scopes | interop `a_device_without_the_key_may_not_sync_or_widen_its_session` |
+| Match code, commitment, grants only from the named approver | `crypto::join::tests`, interop `a_server_that_swaps_the_joining_key_shows_two_different_codes`, `a_grant_the_server_made_itself_does_not_open`, `a_google_account_reaches_a_second_device_through_a_join` |
+| Recovery key, keyless accounts, starting over, linking, deletion with a fresh sign-in | interop `the_recovery_key_unlocks_...`, `an_account_made_on_the_website_...`, `starting_over_erases_...`, `a_password_account_links_google_...`, `deleting_needs_a_fresh_sign_in_...` |
+| Schema 1 data survives the move to schema 2 | `db::tests::schema_1_data_survives_the_move_to_schema_2` |
+
+## 11. Signing in with an identity provider
+
+`federated-sign-in.md` has the design; `protocol.md` section 14 the wire. What it changes in this model:
+
+- **Who can sign in is Google's to say; who holds the key is not.** An ID token, checked against Google's published keys and bound to a one-time nonce of this server, lets a device into the account as *pending*: it may manage the account (list and remove devices, link providers) and ask for the key. It gets the key only from an enrolled device whose person compared the match codes and approved, or by typing the recovery key. So whoever holds the person's Google account, Google itself, or this server's operator can sign a device in, and none of them gets the content.
+- **What such a person can do without the key**: see the device list, remove devices, and delete the account with a fresh Google sign-in. The last is the one harm a stolen Google account can do at once; section 9 lists the confirmation step that will narrow it.
+- **The match code** is six digits made from both devices' keys, a commitment the asking device makes first, the approver's nonce and one-time key, and the asking device's nonce, revealed last. A server that sits between the devices has to choose any key it substitutes before it can know the code either device will show; a try succeeds by chance one time in a million, and each try is a new request the person sees.
+- **The website** never holds the key. A sign-up there makes a keyless account; the first app device makes the keys. The website's code, which the server serves, therefore cannot leak a key or a password for such an account.
+- **The server stores** each identity as a hash of the provider's issuer and the person's subject there, and the address the provider verified. Losing the database tells who signed in with Google under which address, not the subject itself.
+- **Accounts are never joined by address.** A provider's address is not proof of the mailbox at every provider; linking happens only from inside an account, with a fresh sign-in at the provider being linked.
+- **Losing every device and the recovery key** of a provider account loses the data: nobody, the operator included, can recover it. The account can start over with new keys after a fresh sign-in, which erases what was synced.
+
