@@ -1,6 +1,6 @@
 # Sign in with Google (and later Microsoft), end-to-end encrypted
 
-Status: phase 1 (the server and the client library) built on 13 December 2026, on sid-server's branch `feat/federated-sign-in` and Sid 1.37.0, not deployed. The wire is `protocol.md` section 14 and the threat model `security.md` section 11; this file is the record of why. Section 4.3 changed while it was built (its end says why).
+Status: phases 1 and 2 (the server, the client library, the Mac app) built on 13 December 2026 and the server deployed that day; phase 3 (the website and the deletion rules of 4.6) built the same day on sid-server's branch `feat/web-google-sign-in` and Sid 1.39.0, not deployed. The wire is `protocol.md` section 14 and the threat model `security.md` section 11; this file is the record of why. Section 4.3 changed while it was built (its end says why).
 
 The owner's decision of 13 December: people should be able to create and use a Sid account by signing in with Google, without choosing a password, **and the content they sync must stay end-to-end encrypted**. Microsoft accounts (Outlook.com, Microsoft 365) come after Google on the same design.
 
@@ -173,7 +173,7 @@ None has to move. Every account and device of today keeps working: every existin
 
 1. **Server and crate** (built 13 December: 9 interop stories in `interop/tests/providers.rs` and unit tests for every part; not deployed): storage, ID token checks against a test provider whose keys the tests make, provider sign-in, keyless accounts, join requests and grants, recovery enroll, reset, linking, the `join` scope. Interop tests in `interop/` beside `story.rs`: create with a provider and sync; second device joins and reads the first device's bookmarks; a server that swaps the joining key makes the codes differ; a pending device cannot sync; recovery enroll; a keyless account finished by the first app device; delete with a stale sign-in is refused.
 2. **Mac app** (built 13 December, Sid 1.38.0; not released): Settings > Sid Account with Continue with Google (the system browser, PKCE, loopback, a sign-in client of its own: `SID_SIGNIN_GOOGLE_CLIENT_ID/SECRET`, `sid/docs/google-client.md`), the sign-up offered, the waiting state with the code and the other ways to the key, and other devices' requests as native prompts (the request, then the code, then Touch ID). The session state, AK in it, stays in the keychain store the app had. Unit tests cover the authorization address, the token answer, the page in both languages and that a page can never grant a request; the flows themselves were tried in the interop suite of phase 1, and by hand they need the sign-in client and a deployed server.
-3. **Website**: the Google button, keyless sign-up, management with the deletion rules, the CSP change.
+3. **Website** (built 13 December, Sid 1.39.0; not deployed): the Google button on `/account/` (Google Identity Services, a fresh server nonce every four minutes and after each try), keyless sign-up with the invite field when the server needs one, the management page with the sign-in methods (link and unlink Google) and the deletion rules of 4.6, the password form behind "Use an email and password instead", the CSP change, and `<meta name="referrer" content="strict-origin">` on that page alone, since the site's `no-referrer` would hide the origin Google checks. The server's deletion requests (`protocol.md` 14.5) with 4 interop stories in `interop/tests/deletion.rs`; the Mac app's prompt (Keep account / Not now / Delete account, then Touch ID) and its Settings row. Decisions 1 and 2 of section 11 were taken as recommended.
 4. **iPhone app**: `ASWebAuthenticationSession`, approval by notification, the keychain store.
 5. **Microsoft**: the provider in the server, the crate's provider list, the apps' and the website's buttons.
 
@@ -183,9 +183,9 @@ Each phase is a separate branch and change; the server phase deploys first and i
 
 Taken on 13 December: Google first, Microsoft next; end-to-end encryption stays; new devices get AK from an enrolled device or the recovery key; match codes are compared on both devices.
 
+Taken on 13 December with phase 3, as recommended: the password sign-up stays on the website behind "Use an email and password instead"; a deletion from the website with Google alone waits for an enrolled device's confirmation, or 72 hours without one.
+
 Open, with the recommendation first:
 
-1. **The password sign-up page on the website**: keep it behind "Use email and password instead" (recommended, because some people want a password), or remove it now that Google sign-up does not need key code on the website.
-2. **Deleting the account from the website**: confirmation on an enrolled device and 72 hours' wait without one (recommended), or a fresh Google sign-in alone.
 3. **Rotating AK after a device is removed** (so a stolen device cannot read anything synced later): a later feature, "Reset encryption", that re-encrypts every record under a new AK on one enrolled device. Recommended for later; it does not block this design.
 4. **Passkeys as an unlock method** (WebAuthn PRF wrapping AK, so a new Apple device could unlock with the person's passkey instead of an approval): later, after the Mac's passkey entitlement (`sid/docs/passkeys.md`).

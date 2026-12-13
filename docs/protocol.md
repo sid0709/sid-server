@@ -289,6 +289,8 @@ data: {}
 
 Fallback for networks that break streams: `GET /v1/events/poll?wait=25&heads=bookmarks:12,history:30&inbox=0` returns `{"changed": true, "heads": {...}, "inbox": 3}` as soon as any head or the newest inbox `seq` differs from what was given, or `{"changed": false}` after `wait` seconds (at most 30).
 
+Two kinds of event concern the account rather than its data: `join` and `join-update` (`{"id"}`, section 14.3) and `deletion` (`{}`, section 14.5). The long-poll answers `"join": true` or `"deletion": true` for them.
+
 ## 10. Limits
 
 | What | Limit (default) |
@@ -423,4 +425,24 @@ Every step sends `join-update` (`{"id"}`) to the account's streams. The approver
 - `POST /v1/account/identities` (scope `account`) `{"provider", "id_token", "nonce"}` links an identity: `201`, or `200` when it is the account's already, `409 identity_taken` when it is another's. At most ten. `DELETE /v1/account/identities/{id}` unlinks; `409 last_sign_in` for the last identity of an account without a password.
 - `GET /v1/account` adds `"password"`, `"keys"`, `"enrolled"` (the caller) and `"identities": [{"id", "provider", "email", "created_at"}]`; `kdf` is `null` without a password.
 - Deletion, export and a new recovery key (4.4, 4.6) take `{"auth_key"}` or `{"identity": {"provider", "id_token", "nonce"}}`: the second is a sign-in at one of the account's identities for a nonce of this server, so made in the last five minutes.
+
+### 14.5 Deletion requests
+
+A deletion proved only by a provider sign-in, from a device that does not hold the key (the website), does not delete at once (`federated-sign-in.md` 4.6). `POST /v1/account/delete` then answers `202` with the request:
+
+`{"status": "confirm" | "scheduled", "requested_at", "due_at", "expires_at"}`
+
+- `confirm`: the account has an enrolled app device (not `web`) seen in the last 30 days. One of them must confirm; the request lapses at `expires_at`, 7 days on. `due_at` is `null`.
+- `scheduled`: no such device. The account is deleted at `due_at`, 72 hours on, by the server's maintenance.
+- Asking again while a request is in force answers the same request.
+
+| Call | Meaning |
+|---|---|
+| `GET /v1/account/deletion` (scope `account`) | The request in force, or `{"status": "none"}`. `GET /v1/account` shows it too, as `"deletion"` (`null` without one). |
+| `POST /v1/account/deletion/confirm` (scope `sync`, so an enrolled app device) | Deletes the account at once: `204`, `404` without a request. |
+| `POST /v1/account/deletion/cancel` (scope `account`, any device) | Keeps the account: `204`, `404` without a request. |
+
+A request or a cancel sends the event `deletion` (9) to the account's devices, `"deletion": true` in a long-poll answer, and a push to the devices that can confirm (iPhone: the localized `ios_push_delete_title` and `ios_push_delete_body`, `"sid": "deletion"`). A deletion with `{"auth_key"}`, or from an enrolled device, still deletes at once.
+
+`GET /v1/info` says `"invite": true` when sign-up needs an invite code (the code itself is never shown); `"registration"` stays `"open"` then.
 
