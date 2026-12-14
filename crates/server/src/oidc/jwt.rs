@@ -92,11 +92,12 @@ pub enum Refusal {
     Subject,
 }
 
-/// A token split into its parts, not yet trusted.
+/// A token split into its parts, not yet trusted. Its claims are an ID token's unless another shape is asked for
+/// ([`parse_as`]).
 #[derive(Debug)]
-pub struct Unverified {
+pub struct Unverified<C = Claims> {
     pub header: Header,
-    pub claims: Claims,
+    pub claims: C,
     signing_input: Vec<u8>,
     signature: Vec<u8>,
 }
@@ -110,6 +111,11 @@ fn part<T: serde::de::DeserializeOwned>(text: &str) -> Result<T, Refusal> {
 
 /// Splits a compact JWS into its header, claims and signature.
 pub fn parse(token: &str) -> Result<Unverified, Refusal> {
+    parse_as(token)
+}
+
+/// [`parse`], for a JWS whose claims have another shape than an ID token's (Apple's notifications).
+pub fn parse_as<C: serde::de::DeserializeOwned>(token: &str) -> Result<Unverified<C>, Refusal> {
     if token.is_empty() || token.len() > MAX_TOKEN_LEN {
         return Err(Refusal::Malformed);
     }
@@ -133,7 +139,7 @@ pub fn parse(token: &str) -> Result<Unverified, Refusal> {
     Ok(unverified)
 }
 
-impl Unverified {
+impl<C> Unverified<C> {
     /// Whether the token was signed by the RSA key with modulus `n` and exponent `e` (big-endian bytes). Keys under
     /// 2048 bits are refused.
     pub fn signed_by(&self, n: &[u8], e: &[u8]) -> bool {

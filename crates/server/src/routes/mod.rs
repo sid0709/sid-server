@@ -1,6 +1,7 @@
 //! The HTTP routes (`docs/protocol.md`).
 
 mod accounts;
+mod apple_events;
 mod devices;
 mod events;
 mod inbox;
@@ -86,6 +87,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/info", get(info))
         .route("/v1/auth/nonce", post(provider::nonce))
         .route("/v1/auth/provider", post(provider::sign_in))
+        .route("/v1/auth/apple/notifications", post(apple_events::receive))
         .route("/v1/accounts", post(accounts::register))
         .route("/v1/accounts/prelogin", post(accounts::prelogin))
         .route("/v1/account", get(accounts::show))

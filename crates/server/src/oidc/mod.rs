@@ -7,6 +7,7 @@
 //! hash the server stores instead of the provider's subject. The server needs no client secret for any of this.
 
 mod apple;
+mod apple_events;
 mod jwt;
 mod keys;
 mod memory;
@@ -14,6 +15,7 @@ mod memory;
 pub mod testing;
 
 pub use apple::{APPLE, AppleKeyConfig, AppleTokens, ProviderToken};
+pub use apple_events::{AppleEvent, AppleEventKind};
 pub use keys::{Jwk, KeyCache, KeyError};
 pub use memory::{NONCE_SECONDS, Nonces, TICKET_SECONDS, Tickets};
 
@@ -176,18 +178,7 @@ impl Providers {
             ApiError::invalid_identity()
         };
         let token = jwt::parse(id_token).map_err(refuse)?;
-        let candidates = self
-            .keys
-            .candidates(kind.keys_url(), token.header.kid.as_deref(), now)
-            .await
-            .map_err(|error| {
-                tracing::warn!(%error, "an ID token could not be checked");
-                ApiError::unavailable()
-            })?;
-        let signed = candidates
-            .iter()
-            .any(|key| key.rsa().is_some_and(|(n, e)| token.signed_by(&n, &e)));
-        if !signed {
+        if !self.signed_by_provider(kind, &token, now).await? {
             return Err(refuse(jwt::Refusal::Signature));
         }
         jwt::check(
@@ -225,6 +216,26 @@ impl Providers {
             client_id,
             token: None,
         })
+    }
+
+    /// Whether one of the keys the provider publishes signed the token.
+    async fn signed_by_provider<C>(
+        &self,
+        kind: ProviderKind,
+        token: &jwt::Unverified<C>,
+        now: u64,
+    ) -> ApiResult<bool> {
+        let candidates = self
+            .keys
+            .candidates(kind.keys_url(), token.header.kid.as_deref(), now)
+            .await
+            .map_err(|error| {
+                tracing::warn!(%error, "a provider's token could not be checked");
+                ApiError::unavailable()
+            })?;
+        Ok(candidates
+            .iter()
+            .any(|key| key.rsa().is_some_and(|(n, e)| token.signed_by(&n, &e))))
     }
 
     /// Forgets nonces and tickets that ran out.

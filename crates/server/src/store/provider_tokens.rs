@@ -47,6 +47,14 @@ pub fn put(tx: &Transaction<'_>, row: &ProviderTokenRow) -> ApiResult<Option<Pro
     Ok(older)
 }
 
+/// Forgets the token of an identity without revoking it: Apple said it no longer works.
+pub fn forget(tx: &Transaction<'_>, identity: &str) -> rusqlite::Result<bool> {
+    Ok(tx.execute(
+        "DELETE FROM provider_tokens WHERE identity_id = ?1",
+        [identity],
+    )? > 0)
+}
+
 pub fn of_identity(conn: &Connection, identity: &str) -> ApiResult<Option<ProviderTokenRow>> {
     Ok(conn
         .query_row(
