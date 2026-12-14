@@ -1,6 +1,6 @@
-# Sign in with Google (and later Microsoft), end-to-end encrypted
+# Sign in with Google, Apple and Microsoft, end-to-end encrypted
 
-Status: phases 1 to 4 built on 13 December 2026. The server and the website (phases 1 and 3) were deployed that day; the Mac app (phase 2, Sid 1.38–1.39) and the iPhone app (phase 4, Sid 1.40.0) are not released. The wire is `protocol.md` section 14 and the threat model `security.md` section 11; this file is the record of why. Section 4.3 changed while it was built (its end says why).
+Status: phases 1 to 4 built on 13 December 2026, phase 5 (Microsoft, server and Mac) on 14 December, not deployed. The server and the website (phases 1 and 3) were deployed that day; the Mac app (phase 2, Sid 1.38–1.39) and the iPhone app (phase 4, Sid 1.40.0) are not released. The wire is `protocol.md` section 14 and the threat model `security.md` section 11; this file is the record of why. Section 4.3 changed while it was built (its end says why).
 
 The owner's decision of 13 December: people should be able to create and use a Sid account by signing in with Google, without choosing a password, **and the content they sync must stay end-to-end encrypted**. Microsoft accounts (Outlook.com, Microsoft 365) come after Google on the same design.
 
@@ -126,6 +126,16 @@ Apple tells the server when a person changes how Sid may use their Apple Account
 - **Hide My Email forwarding.** `email-enabled` and `email-disabled` are logged only: Sid's mail goes to the account's address, which the person chose and can change.
 - **Replays.** The notification is checked like an ID token (Apple's keys, issuer, audience; issued at most 30 days ago, no nonce). An event older than the identity it names (with a minute's leeway) changes nothing, so an old notification cannot unlink Apple again after the person linked it anew; the rest is idempotent.
 
+### 4.11 Sign in with Microsoft
+
+Added on 14 December 2026 by the owner's decision ("Continue with Microsoft, completely the same as Google"): Microsoft is a provider like Google (4.1–4.8), on the server and the Mac first; the iPhone and the website follow. The owner chose personal Microsoft accounts **and** work or school accounts of any organization (Entra ID "multitenant and personal"). What differs:
+
+- **Whose token.** One app registration serves every client; its application (client) id is the audience (`SID_OIDC_MICROSOFT_CLIENT_IDS`). A token comes from the person's own tenant: personal accounts from `9188040d-6c67-4c5b-b112-36a304b66dad`, work or school accounts from their organization's. The issuer must be that tenant's (`https://login.microsoftonline.com/{tid}/v2.0`), as Microsoft asks of apps open to every tenant; the keys are `common`'s.
+- **Who the person is.** `oid` within `tid`, which is the same for all clients of the registration; `sub` is not used, since it differs between registrations.
+- **The address.** Kept for personal accounts, whose address Microsoft verified, and for work or school accounts only when the token's optional claim `xms_edov` says the organization owns the address's domain: an organization can write any address into its accounts. A Microsoft account without one makes a Sid account without an address, which works like any other; accounts are never joined by address either way (4.7).
+- **The Mac** signs in with Microsoft's page in a Sid tab, as with Google (OAuth 2.0 with PKCE and a loopback redirect `http://localhost:{port}/callback`, a public client: no secret), and asks for `openid email profile User.Read`. `User.Read` lets the Mac fetch the person's Microsoft photo from Microsoft Graph once, right after the sign-in, for the profile picture; the access token is dropped then, and the photo never reaches the server except inside the end-to-end encrypted settings sync.
+- **Organizations** whose administrators allow users to consent only to apps of verified publishers ask an administrator to approve Sid first; personal accounts are not affected. Publisher verification (a Microsoft AI Cloud Partner Program account) removes that step.
+
 ## 5. Wire changes
 
 All are additions to `/v1` (protocol 2): new endpoints, new fields, one new scope. The full wire is `protocol.md` section 14. In short: `POST /v1/auth/nonce`, `POST /v1/auth/provider` (a session, or a sign-up ticket), `POST /v1/accounts` with `identity: {ticket}`, `POST /v1/account/keys`, the join calls (`/v1/join`, `/v1/join/{id}` with `?wait&after`, `/nonce`, `/reveal`, `/grant`, `/deny`), `POST /v1/recovery/enroll`, `POST /v1/account/reset-keys`, `POST`/`DELETE /v1/account/identities`, and `identity` as an alternative to `auth_key` wherever the person is proved again.
@@ -147,11 +157,11 @@ A pending device's access token carries `account` and `join` (the website's `acc
 
 - Signature: RS256 against the provider's published keys (Google `https://www.googleapis.com/oauth2/v3/certs`, Microsoft `https://login.microsoftonline.com/common/discovery/v2.0/keys`), fetched over TLS and cached for the time their `Cache-Control` allows, refetched once when a token names an unknown `kid`. Verification uses `ring` (RSA PKCS#1 v1.5 with SHA-256, keys of 2048 to 8192 bits only), which the server already uses for TLS and the APNs signature; the client library's cryptography stays RustCrypto only (protocol 1).
 - Claims: `iss` is the provider's (`https://accounts.google.com` or `accounts.google.com`; for Microsoft the issuer template of the token's tenant), `aud` is one of Sid's client ids for that provider (`SID_OIDC_GOOGLE_CLIENT_IDS`, a list: web, iOS and desktop), `exp` is in the future and `iat` no more than 10 minutes old (with 60 seconds of clock leeway), `nonce` is one the server issued and has not seen used. For Google, `email_verified` must be true for the email to be stored; the identity itself does not depend on the email.
-- Microsoft: the subject is `oid` within `tid` (stable across Sid's clients when all of them are one app registration); `email` is stored only for showing, never trusted for linking (4.7).
+- Microsoft (4.11, protocol 14.8): the issuer is the tenant's own (`tid` a GUID, `iss` `https://login.microsoftonline.com/{tid}/v2.0`), the subject is `oid` within it, and `email` is kept only for personal accounts or with `xms_edov`; never trusted for linking (4.7).
 
 ### 6.3 Configuration
 
-`SID_OIDC_GOOGLE_CLIENT_IDS` (comma-separated), later `SID_OIDC_MICROSOFT_CLIENT_ID`. With none set, the provider endpoints answer `404` and `/v1/info` lists no providers, so a server without them behaves as today. `/v1/info` gains `"providers": ["google"]`, which the apps and the website read to show the buttons. The server needs **no client secret**: it only checks ID tokens.
+`SID_OIDC_GOOGLE_CLIENT_IDS`, `SID_OIDC_APPLE_CLIENT_IDS` and `SID_OIDC_MICROSOFT_CLIENT_IDS` (each comma-separated). With none set, the provider endpoints answer `404` and `/v1/info` lists no providers, so a server without them behaves as today. `/v1/info` gains `"providers": ["google"]`, which the apps and the website read to show the buttons. The server needs **no client secret**: it only checks ID tokens.
 
 ### 6.4 Limits
 
@@ -178,9 +188,9 @@ The OAuth consent screen: app name Sid, support email `sid@acornapply.com`, home
 
 Only client ids go into Sid's configuration and the server's; the web client's secret is not used anywhere. The desktop client's secret goes into the release runner's `.env` and is built into the Mac app (7, and 4.1).
 
-### 8.2 Microsoft (later)
+### 8.2 Microsoft (one app registration)
 
-One app registration in Microsoft Entra: supported accounts "any organizational directory and personal Microsoft accounts"; platforms "Single-page application" (`https://browser.acornapply.com`), "Mobile and desktop" (`msauth.org.sid.browser://auth` for iOS, `http://localhost` for the Mac's loopback); no client secret; the optional ID token claim `email`. The website uses the authorization code flow with PKCE as a single-page application.
+One app registration in Microsoft Entra (portal.azure.com > Microsoft Entra ID > App registrations > New registration): name Sid; supported account types "Accounts in any organizational directory (Any Microsoft Entra ID tenant - Multitenant) and personal Microsoft accounts"; platform "Mobile and desktop applications" with the custom redirect URI `http://localhost/callback` for the Mac (Microsoft ignores the port of a localhost redirect); no client secret; API permissions `openid`, `email`, `profile` and Microsoft Graph `User.Read` (delegated, the default); Token configuration: optional ID token claims `email` and `xms_edov`. Branding: name Sid, home page `https://browser.acornapply.com`, terms and privacy as for Google (8.1). Later: "Single-page application" `https://browser.acornapply.com/account/` for the website and `msauth.org.sid.browser://auth` for the iPhone, in the same registration. The application (client) id goes into the server's `SID_OIDC_MICROSOFT_CLIENT_IDS` and the Mac's build (`SID_SIGNIN_MICROSOFT_CLIENT_ID`); it is not secret.
 
 ## 9. Moving existing accounts
 
@@ -192,7 +202,7 @@ None has to move. Every account and device of today keeps working: every existin
 2. **Mac app** (built 13 December, Sid 1.38.0; not released): Settings > Sid Account with Continue with Google (the system browser, PKCE, loopback, a sign-in client of its own: `SID_SIGNIN_GOOGLE_CLIENT_ID/SECRET`, `sid/docs/google-client.md`), the sign-up offered, the waiting state with the code and the other ways to the key, and other devices' requests as native prompts (the request, then the code, then Touch ID). The session state, AK in it, stays in the keychain store the app had. Unit tests cover the authorization address, the token answer, the page in both languages and that a page can never grant a request; the flows themselves were tried in the interop suite of phase 1, and by hand they need the sign-in client and a deployed server.
 3. **Website** (built 13 December, Sid 1.39.0; not deployed): the Google button on `/account/` (Google Identity Services, a fresh server nonce every four minutes and after each try), keyless sign-up with the invite field when the server needs one, the management page with the sign-in methods (link and unlink Google) and the deletion rules of 4.6, the password form behind "Use an email and password instead", the CSP change, and `<meta name="referrer" content="strict-origin">` on that page alone, since the site's `no-referrer` would hide the origin Google checks. The server's deletion requests (`protocol.md` 14.5) with 4 interop stories in `interop/tests/deletion.rs`; the Mac app's prompt (Keep account / Not now / Delete account, then Touch ID) and its Settings row. Decisions 1 and 2 of section 11 were taken as recommended.
 4. **iPhone app** (built 13 December, Sid 1.40.0; not released): Continue with Google in Settings > Sid Account through `ASWebAuthenticationSession` with Sid's iOS client (`SID_GOOGLE_IOS_CLIENT_ID`, the client's own scheme, PKCE; the exchange is in `crates/mobile-bridge`, so it is tested in Rust), the sign-up offer, the waiting state with the code and the other ways to the key, and sheets over the browser for another device's request and for a deletion asked for on the website, each confirmed with Face ID. The account's `join` and `deletion` events and coming to the foreground check for them; a push (`ios_push_join_*`, `ios_push_delete_*`) says so while the app is closed, once APNs is configured. An account made with Google is deleted in the app after a fresh Google sign-in. The session state, AK in it, stays in the Keychain item the app had. Not yet in the app: starting over with new keys (the Mac has it).
-5. **Microsoft**: the provider in the server, the crate's provider list, the apps' and the website's buttons.
+5. **Microsoft** (built 14 December, 4.11): the provider in the server (`oidc/microsoft.rs`, unit tests, 3 interop stories in `interop/tests/microsoft.rs`) and the Mac's Continue with Microsoft beside Continue with Google, with the account's photo as the profile picture; the iPhone and the website next.
 
 Each phase is a separate branch and change; the server phase deploys first and is harmless alone (no providers configured means no change). What the owner tries by hand at each phase is listed with it when it lands.
 
@@ -201,6 +211,8 @@ Each phase is a separate branch and change; the server phase deploys first and i
 Taken on 13 December: Google first, Microsoft next; end-to-end encryption stays; new devices get AK from an enrolled device or the recovery key; match codes are compared on both devices.
 
 Taken on 13 December with phase 3, as recommended: the password sign-up stays on the website behind "Use an email and password instead"; a deletion from the website with Google alone waits for an enrolled device's confirmation, or 72 hours without one.
+
+Taken on 14 December: Microsoft for personal and work or school accounts; server and Mac first.
 
 Open, with the recommendation first:
 

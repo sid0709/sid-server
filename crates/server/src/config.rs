@@ -273,6 +273,9 @@ impl Config {
                 apple_client_ids: crate::oidc::OidcConfig::parse_ids(
                     text("SID_OIDC_APPLE_CLIENT_IDS").as_deref(),
                 ),
+                microsoft_client_ids: crate::oidc::OidcConfig::parse_ids(
+                    text("SID_OIDC_MICROSOFT_CLIENT_IDS").as_deref(),
+                ),
                 apple_key: apple_key(
                     text("SID_APPLE_TEAM_ID"),
                     text("SID_APPLE_KEY_ID"),
@@ -373,6 +376,11 @@ mod tests {
         .unwrap();
         assert_eq!(apple.oidc.apple_client_ids, ["org.sid.browser"]);
         assert!(apple.oidc.apple_key.is_none());
+        let microsoft = config(&[
+            ("SID_TOKEN_SEED", SEED),
+            ("SID_OIDC_MICROSOFT_CLIENT_IDS", "1-2-3"),
+        ]);
+        assert_eq!(microsoft.unwrap().oidc.microsoft_client_ids, ["1-2-3"]);
         // The key's three settings come together, and its file must be there.
         let half = config(&[
             ("SID_TOKEN_SEED", SEED),

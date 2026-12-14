@@ -1,5 +1,4 @@
-//! Signing in with an identity provider (OpenID Connect): Google and Apple now, Microsoft later
-//! (`docs/federated-sign-in.md`).
+//! Signing in with an identity provider (OpenID Connect): Google, Apple and Microsoft (`docs/federated-sign-in.md`).
 //!
 //! A client brings an ID token that the provider issued for one of Sid's client ids, carrying a nonce this server
 //! handed out. [`Providers::verify`] checks the signature against the provider's published keys and the claims as
@@ -11,6 +10,7 @@ mod apple_events;
 mod jwt;
 mod keys;
 mod memory;
+mod microsoft;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 
@@ -29,6 +29,7 @@ use crate::{
 pub enum ProviderKind {
     Google,
     Apple,
+    Microsoft,
 }
 
 impl ProviderKind {
@@ -36,6 +37,7 @@ impl ProviderKind {
         match name {
             "google" => Some(Self::Google),
             "apple" => Some(Self::Apple),
+            "microsoft" => Some(Self::Microsoft),
             _ => None,
         }
     }
@@ -44,14 +46,17 @@ impl ProviderKind {
         match self {
             Self::Google => "google",
             Self::Apple => "apple",
+            Self::Microsoft => "microsoft",
         }
     }
 
-    /// The `iss` values the provider's tokens carry; the first is the one identities are hashed with.
+    /// The `iss` values the provider's tokens carry; the first is the one identities are hashed with. Microsoft's
+    /// issuer is the tenant's own (`microsoft::issuer`).
     fn issuers(self) -> &'static [&'static str] {
         match self {
             Self::Google => &["https://accounts.google.com", "accounts.google.com"],
             Self::Apple => &["https://appleid.apple.com"],
+            Self::Microsoft => &[],
         }
     }
 
@@ -59,6 +64,7 @@ impl ProviderKind {
         match self {
             Self::Google => "https://www.googleapis.com/oauth2/v3/certs",
             Self::Apple => "https://appleid.apple.com/auth/keys",
+            Self::Microsoft => microsoft::KEYS,
         }
     }
 }
@@ -69,7 +75,8 @@ pub struct Identity {
     pub provider: ProviderKind,
     /// `SHA-256("sid-identity-v1" || 0 || provider || 0 || issuer || 0 || subject)`: what the server stores.
     pub hash: [u8; 32],
-    /// The address, only when the provider says it verified it (with Apple, maybe a private relay address).
+    /// The address, only when the provider says it verified it (with Apple, maybe a private relay address; with
+    /// Microsoft, a personal account's or one of a domain its organization owns).
     pub email: Option<String>,
     /// The client id the token was for: Apple's token calls name it.
     pub client_id: String,
@@ -86,6 +93,8 @@ pub struct OidcConfig {
     pub google_client_ids: Vec<String>,
     /// `SID_OIDC_APPLE_CLIENT_IDS`: the iPhone app's bundle id (a later web sign-in adds a Services ID).
     pub apple_client_ids: Vec<String>,
+    /// `SID_OIDC_MICROSOFT_CLIENT_IDS`: the application (client) id of Sid's app registration in Microsoft Entra.
+    pub microsoft_client_ids: Vec<String>,
     /// Sid's Sign in with Apple key, to trade codes for tokens and revoke them (`SID_APPLE_TEAM_ID`, `SID_APPLE_KEY_ID`,
     /// `SID_APPLE_KEY_FILE`).
     pub apple_key: Option<AppleKeyConfig>,
@@ -109,6 +118,7 @@ impl OidcConfig {
 pub struct Providers {
     google: Vec<String>,
     apple: Vec<String>,
+    microsoft: Vec<String>,
     /// Sign in with Apple's own tokens: traded for codes, revoked when an identity or account goes.
     pub apple_tokens: AppleTokens,
     keys: KeyCache,
@@ -130,6 +140,7 @@ impl Providers {
         Ok(Self {
             google: config.google_client_ids.clone(),
             apple: config.apple_client_ids.clone(),
+            microsoft: config.microsoft_client_ids.clone(),
             apple_tokens,
             keys,
             nonces: Nonces::default(),
@@ -141,16 +152,21 @@ impl Providers {
         match kind {
             ProviderKind::Google => &self.google,
             ProviderKind::Apple => &self.apple,
+            ProviderKind::Microsoft => &self.microsoft,
         }
     }
 
     /// The providers that are on (`GET /v1/info`).
     pub fn names(&self) -> Vec<&'static str> {
-        [ProviderKind::Google, ProviderKind::Apple]
-            .into_iter()
-            .filter(|kind| !self.client_ids(*kind).is_empty())
-            .map(ProviderKind::name)
-            .collect()
+        [
+            ProviderKind::Google,
+            ProviderKind::Apple,
+            ProviderKind::Microsoft,
+        ]
+        .into_iter()
+        .filter(|kind| !self.client_ids(*kind).is_empty())
+        .map(ProviderKind::name)
+        .collect()
     }
 
     pub fn any(&self) -> bool {
@@ -181,10 +197,22 @@ impl Providers {
         if !self.signed_by_provider(kind, &token, now).await? {
             return Err(refuse(jwt::Refusal::Signature));
         }
+        let tenant = match kind {
+            ProviderKind::Microsoft => Some(microsoft::issuer(&token.claims).map_err(refuse)?),
+            _ => None,
+        };
+        let one;
+        let issuers = match tenant.as_deref() {
+            Some(issuer) => {
+                one = [issuer];
+                &one[..]
+            }
+            None => kind.issuers(),
+        };
         jwt::check(
             &token.claims,
             &jwt::Expected {
-                issuers: kind.issuers(),
+                issuers,
                 client_ids: self.client_ids(kind),
                 nonce,
                 now,
@@ -201,17 +229,26 @@ impl Providers {
             .find(|id| claims.aud.contains(id.as_str()))
             .cloned()
             .unwrap_or_default();
-        let verified = claims
-            .email_verified
-            .as_ref()
-            .is_some_and(jwt::Flag::is_true);
-        let email = claims
-            .email
-            .filter(|_| verified)
-            .and_then(|email| validate::email(&email).ok());
+        let (hash, email) = match tenant {
+            Some(issuer) => {
+                let (oid, email) = microsoft::person(&claims).map_err(refuse)?;
+                (identity_hash_at(kind, &issuer, &oid), email)
+            }
+            None => {
+                let verified = claims
+                    .email_verified
+                    .as_ref()
+                    .is_some_and(jwt::Flag::is_true);
+                let email = claims
+                    .email
+                    .filter(|_| verified)
+                    .and_then(|email| validate::email(&email).ok());
+                (identity_hash(kind, &claims.sub), email)
+            }
+        };
         Ok(Identity {
             provider: kind,
-            hash: identity_hash(kind, &claims.sub),
+            hash,
             email,
             client_id,
             token: None,
@@ -245,9 +282,15 @@ impl Providers {
     }
 }
 
+/// The hash of a Google or Apple identity, whose provider has one issuer.
 fn identity_hash(kind: ProviderKind, subject: &str) -> [u8; 32] {
+    identity_hash_at(kind, kind.issuers().first().copied().unwrap_or(""), subject)
+}
+
+/// `SHA-256("sid-identity-v1" || 0 || provider || 0 || issuer || 0 || subject)`.
+fn identity_hash_at(kind: ProviderKind, issuer: &str, subject: &str) -> [u8; 32] {
     let mut input = b"sid-identity-v1\0".to_vec();
-    for part in [kind.name(), kind.issuers()[0], subject] {
+    for part in [kind.name(), issuer, subject] {
         input.extend_from_slice(part.as_bytes());
         input.push(0);
     }

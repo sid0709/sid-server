@@ -75,6 +75,14 @@ pub struct Claims {
     pub email: Option<String>,
     #[serde(default)]
     pub email_verified: Option<Flag>,
+    /// Microsoft: the tenant (directory) the person signed in with, and the person's id in it.
+    #[serde(default)]
+    pub tid: Option<String>,
+    #[serde(default)]
+    pub oid: Option<String>,
+    /// Microsoft's optional claim: the tenant has proved it owns the domain of `email`.
+    #[serde(default)]
+    pub xms_edov: Option<Flag>,
 }
 
 /// Why a token was refused. Logged by kind; never shown with any part of the token.

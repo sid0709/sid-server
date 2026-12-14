@@ -363,7 +363,7 @@ One table; the code is stable, the message is not.
 
 ## 13. Versioning and compatibility
 
-`GET /v1/info` (no auth) answers `{"api": 1, "name": "sid-server", "time": <unix seconds>, "registration": "open", "email_verification": "off", "kdf": {...}, "limits": {...}, "collections": [...], "push": ["apns", "fcm"], "providers": ["google"]}`. A client compares `api` and the schema numbers it knows: a record with a higher `schema` than the client understands is kept as it is and not applied (it is never rewritten by an older client), so an old Sid cannot damage data written by a newer one.
+`GET /v1/info` (no auth) answers `{"api": 1, "name": "sid-server", "time": <unix seconds>, "registration": "open", "email_verification": "off", "kdf": {...}, "limits": {...}, "collections": [...], "push": ["apns", "fcm"], "providers": ["google", "apple", "microsoft"]}` (the providers that are on). A client compares `api` and the schema numbers it knows: a record with a higher `schema` than the client understands is kept as it is and not applied (it is never rewritten by an older client), so an old Sid cannot damage data written by a newer one.
 
 ## 14. Identity providers and join requests
 
@@ -438,6 +438,10 @@ Apple's server-to-server notifications (`federated-sign-in.md` 4.10), the endpoi
 - `consent-revoked`, `account-deleted` (or `account-delete`): the identity is unlinked when the account has a password or another identity (its token goes with it, without a call to Apple, which has already ended it). Otherwise it stays, with no address and no token, so that signing in with Apple again still reaches the account.
 - `email-enabled`, `email-disabled`: logged only.
 - `400 bad_request` for a body or payload that does not pass; `404` while Sign in with Apple is off. 60 a minute per address.
+
+### 14.8 Sign in with Microsoft
+
+`"provider": "microsoft"` works as `"google"` does everywhere above (`federated-sign-in.md` 4.11), with ID tokens of the Microsoft identity platform (v2.0) whose audience is one of `SID_OIDC_MICROSOFT_CLIENT_IDS`, signed with a key of `https://login.microsoftonline.com/common/discovery/v2.0/keys`. Sid's app registration is open to every Entra ID tenant and to personal Microsoft accounts, so the issuer is the tenant's own: `tid` must be a GUID and `iss` exactly `https://login.microsoftonline.com/{tid}/v2.0`. The identity is `SHA-256("sid-identity-v1" || 0 || "microsoft" || 0 || iss || 0 || oid)`: the person's object id within the tenant, the same for every client of one registration (`sub` differs between registrations and is not used); a token without a GUID `oid` is refused. The address is kept only for a personal account (`tid` `9188040d-6c67-4c5b-b112-36a304b66dad`) or when `xms_edov` is true (the tenant owns the domain); an organization can write any address into its accounts. No `code`. `GET /v1/info` lists `"microsoft"` among the providers when it is on.
 
 ### 14.5 Deletion requests
 

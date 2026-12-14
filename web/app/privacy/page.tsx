@@ -82,7 +82,7 @@ export default function PrivacyPage() {
           <a href="mailto:sid@acornapply.com">sid@acornapply.com</a>.
         </>
       }
-      updated={{ iso: "2026-12-13", text: "13 December 2026" }}
+      updated={{ iso: "2026-12-14", text: "14 December 2026" }}
       toc={Object.entries(parts)}
     >
       <div className="legal-summary">
@@ -182,6 +182,18 @@ export default function PrivacyPage() {
             asks. It gives no way into your Sid account and no access to what you sync.
           </li>
           <li>
+            <strong>If you sign in with Microsoft (Mac):</strong> the same as with Google: a one-way hash of your
+            Microsoft account&apos;s identifier within its organization (or within Microsoft, for a personal account),
+            the email address Microsoft gives and when you linked it. For a work or school account the address is kept
+            only when Microsoft says the organization owns its domain. Not the tokens Microsoft signs.
+          </li>
+          <li>
+            <strong>Your profile picture:</strong> after you sign in with Google or Microsoft, the Mac app shows that
+            account&apos;s picture as your Sid profile picture. The app fetches it from Google or Microsoft itself and
+            keeps it on your device; with sync on, it is synced with your profile&apos;s name and color, encrypted like
+            your settings, so we cannot see it.
+          </li>
+          <li>
             <strong>A deletion you ask for on the website with Google alone:</strong> when you asked and from which
             device, until one of your devices confirms it, you cancel it, or it lapses after 7 days; when no device can
             confirm it, until the account is erased 72 hours later.
@@ -229,7 +241,7 @@ export default function PrivacyPage() {
           We do not show ads, build profiles, sell data or share it for marketing. We share information only with the
           company that hosts our server, which stores it for us; with Apple, which delivers notifications when you turn
           them on; and with authorities when the law requires it. If you sign in with Google, Google knows you signed in
-          to Sid, as with any site that uses its sign-in; we send Google nothing. With Sign in with Apple, Apple knows the same,
+          to Sid, as with any site that uses its sign-in; we send Google nothing. The same holds for Microsoft. With Sign in with Apple, Apple knows the same,
           and we send Apple only the calls that trade and revoke its token for Sid. Even then we can hand over only what we hold, and what
           you sync is ciphertext we cannot read.
         </p>
