@@ -430,6 +430,15 @@ Every step sends `join-update` (`{"id"}`) to the account's streams. The approver
 
 `"provider": "apple"` works as `"google"` does everywhere above, with ID tokens from `https://appleid.apple.com` whose audience is one of `SID_OIDC_APPLE_CLIENT_IDS`. Any identity proof (`/v1/auth/provider`, linking, deletion and the other proofs) may add `"code"`: Sign in with Apple's authorization code of the same sign-in. With Sid's Sign in with Apple key the server trades it for a refresh token (`POST https://appleid.apple.com/auth/token`), keeps it with the identity, and revokes it (`/auth/revoke`) when the identity is unlinked or the account deleted. A code that cannot be traded does not fail the sign-in. `GET /v1/info` lists `"apple"` among the providers when it is on.
 
+### 14.7 Sign in with Apple's notifications: `POST /v1/auth/apple/notifications`
+
+Apple's server-to-server notifications (`federated-sign-in.md` 4.10), the endpoint registered on the App ID's Sign in with Apple configuration. No session: the body is Apple's `{"payload": "<JWS>"}`, read as JSON whatever its content type. The payload is a JWS signed with Apple's ID token keys (`https://appleid.apple.com/auth/keys`); its issuer is `https://appleid.apple.com`, its audience one of `SID_OIDC_APPLE_CLIENT_IDS`, its `iat` not ahead of the clock and at most 30 days old. Its `events` claim (a JSON string, or an object) holds `type`, `sub` and `event_time` (milliseconds or seconds).
+
+- `200` with no body once the payload has passed, whatever was done with it: an identity the server does not hold, an event of an unknown type, and an event older than the identity (it was unlinked and linked again since) change nothing.
+- `consent-revoked`, `account-deleted` (or `account-delete`): the identity is unlinked when the account has a password or another identity (its token goes with it, without a call to Apple, which has already ended it). Otherwise it stays, with no address and no token, so that signing in with Apple again still reaches the account.
+- `email-enabled`, `email-disabled`: logged only.
+- `400 bad_request` for a body or payload that does not pass; `404` while Sign in with Apple is off. 60 a minute per address.
+
 ### 14.5 Deletion requests
 
 A deletion proved only by a provider sign-in, from a device that does not hold the key (the website), does not delete at once (`federated-sign-in.md` 4.6). `POST /v1/account/delete` then answers `202` with the request:
