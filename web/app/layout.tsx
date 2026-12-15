@@ -11,10 +11,10 @@ const description =
   "Sid is a fast, private, tabbed browser for Mac, Windows, Linux, iPhone and iPad with a built-in AI agent.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://browser.acornapply.com"),
+  metadataBase: new URL("https://helpmesid.com"),
   title,
   description,
-  openGraph: { title, description, url: "https://browser.acornapply.com", siteName: "Sid", type: "website" },
+  openGraph: { title, description, url: "https://helpmesid.com", siteName: "Sid", type: "website" },
   twitter: { card: "summary_large_image", title, description },
 };
 

@@ -1,6 +1,6 @@
 # Sid landing page
 
-The public page of https://browser.acornapply.com: Next.js (App Router), exported as static files (`output: "export"`),
+The public page of https://helpmesid.com: Next.js (App Router), exported as static files (`output: "export"`),
 so the server only needs nginx. Fonts are bundled from npm (`@fontsource-variable/*`), there is no analytics and no
 request leaves the origin; the only call is `GET /v1/info` to the sync service on the same host, which fills the
 "Sync" card and the footer status.

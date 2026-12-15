@@ -12,7 +12,7 @@ set -euo pipefail
 
 pubkey=${1:-}
 here=$(cd "$(dirname "$0")" && pwd)
-site=browser.acornapply.com
+site=helpmesid.com
 web_root=/var/www/$site
 authorized_keys=/home/sid-deploy/.ssh/authorized_keys
 

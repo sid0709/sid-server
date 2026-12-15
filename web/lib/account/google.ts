@@ -7,7 +7,7 @@
 import { send } from "./api";
 
 /** Sid's web client (Google Cloud): a public value, the same one the account server's SID_OIDC_GOOGLE_CLIENT_IDS lists. */
-export const GOOGLE_CLIENT_ID = "130500075312-hbd8o3ksk9p4phqt62p75osq4pmg5ovk.apps.googleusercontent.com";
+export const GOOGLE_CLIENT_ID = "673092162433-7lrs9peglpfp95gkb0c8hmh94s4vcssi.apps.googleusercontent.com";
 
 const SCRIPT = "https://accounts.google.com/gsi/client";
 /** A nonce works for five minutes: the button takes a new one before then. */

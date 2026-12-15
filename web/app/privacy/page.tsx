@@ -78,7 +78,7 @@ export default function PrivacyPage() {
       lead={
         <>
           This policy covers Sid for Mac, Sid for iPhone and iPad, the optional Sid account service and this website,
-          browser.acornapply.com. “We” means the team that makes Sid, whom you can reach at{" "}
+          helpmesid.com. “We” means the team that makes Sid, whom you can reach at{" "}
           <a href="mailto:sid@acornapply.com">sid@acornapply.com</a>.
         </>
       }
@@ -151,7 +151,7 @@ export default function PrivacyPage() {
           A Sid account is optional. It lets your devices sync and send tabs to each other. You can create one in the
           Sid app or on this website&apos;s account page (<a href="/account/">/account/</a>), with Google or with an
           email and password; either way the keys that protect your data are made on your device. Our account service runs on our server at
-          browser.acornapply.com; if you point Sid at another account server, whoever runs that server holds your
+          helpmesid.com; if you point Sid at another account server, whoever runs that server holds your
           account instead of us.
         </p>
         <h3>What the server keeps</h3>

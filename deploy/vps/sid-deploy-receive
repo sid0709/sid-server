@@ -9,7 +9,7 @@
 set -euo pipefail
 cd /                                       # whatever directory the caller was in may not be readable by this user
 
-web_root=/var/www/browser.acornapply.com
+web_root=/var/www/helpmesid.com
 keep_releases=5
 work=
 

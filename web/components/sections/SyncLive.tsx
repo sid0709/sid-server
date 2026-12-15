@@ -19,7 +19,7 @@ export default function SyncLive() {
           <i aria-hidden="true"></i>
           {label}
         </span>
-        <code>browser.acornapply.com</code>
+        <code>helpmesid.com</code>
       </div>
       <p>
         This address runs the Sid account and sync service. These are the kinds of data it syncs

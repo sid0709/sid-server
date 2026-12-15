@@ -6,7 +6,7 @@ set -euo pipefail
 src=/home/sid-deploy/incoming/sid-server
 bin=/usr/local/bin/sid-server
 env_file=/etc/sid-server.env
-domain=browser.acornapply.com
+domain=helpmesid.com
 
 [ -f "$src" ] || { echo "no uploaded binary" >&2; exit 1; }
 [ "$(head -c 4 "$src" | od -An -c | tr -d ' ')" = '177ELF' ] || { echo "not an ELF binary" >&2; exit 1; }

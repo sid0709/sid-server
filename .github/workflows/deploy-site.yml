@@ -1,7 +1,7 @@
 name: Deploy site
 
-# The landing page (web/, a static Next.js export) is built and published at https://browser.acornapply.com whenever
-# web/ changes on main. nginx serves it from /var/www/browser.acornapply.com/current; the API under /v1/ stays with
+# The landing page (web/, a static Next.js export) is built and published at https://helpmesid.com whenever
+# web/ changes on main. nginx serves it from /var/www/helpmesid.com/current; the API under /v1/ stays with
 # the service that deploy.yml ships. The secrets live in the `production` environment, which only main may deploy to.
 on:
   push:
@@ -52,7 +52,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: production
-      url: https://browser.acornapply.com
+      url: https://helpmesid.com
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -77,8 +77,8 @@ jobs:
       - name: Check the public page
         run: |
           for _ in 1 2 3 4 5; do
-            if curl -fsS https://browser.acornapply.com/ | grep -q '<title>Sid'; then exit 0; fi
+            if curl -fsS https://helpmesid.com/ | grep -q '<title>Sid'; then exit 0; fi
             sleep 3
           done
-          echo "the page at https://browser.acornapply.com/ does not look like the new build" >&2
+          echo "the page at https://helpmesid.com/ does not look like the new build" >&2
           exit 1

@@ -1,7 +1,7 @@
 name: Deploy
 
 # A push to main that changes the service goes through the same checks as a pull request (ci.yml), is built once, started
-# once as a smoke test, and that exact binary is installed on the VPS behind https://browser.acornapply.com. The landing
+# once as a smoke test, and that exact binary is installed on the VPS behind https://helpmesid.com. The landing
 # page (web/) has its own workflow, deploy-site.yml; the files under deploy/ and the docs are installed by hand
 # (deploy/vps/bootstrap.sh) and are not part of the binary. The secrets live in the `production` environment, which only
 # main may deploy to.
@@ -57,7 +57,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: production
-      url: https://browser.acornapply.com
+      url: https://helpmesid.com
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -83,10 +83,10 @@ jobs:
       - name: Check the public address
         run: |
           for _ in 1 2 3 4 5; do
-            if curl -fsS https://browser.acornapply.com/healthz && curl -fsS https://browser.acornapply.com/v1/info >/dev/null; then
+            if curl -fsS https://helpmesid.com/healthz && curl -fsS https://helpmesid.com/v1/info >/dev/null; then
               exit 0
             fi
             sleep 3
           done
-          echo "https://browser.acornapply.com does not answer after the deploy" >&2
+          echo "https://helpmesid.com does not answer after the deploy" >&2
           exit 1

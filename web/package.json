@@ -2,7 +2,7 @@
   "name": "sid-web",
   "version": "0.1.0",
   "private": true,
-  "description": "The Sid landing page, served at https://browser.acornapply.com (static export)",
+  "description": "The Sid landing page, served at https://helpmesid.com (static export)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
