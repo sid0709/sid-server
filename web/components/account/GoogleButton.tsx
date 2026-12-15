@@ -15,6 +15,7 @@ export default function GoogleButton({ text = "continue_with", onToken }: Props)
   const box = useRef<HTMLDivElement>(null);
   const latest = useRef(onToken);
   const [error, setError] = useState("");
+  const [shown, setShown] = useState(false);
 
   useEffect(() => {
     latest.current = onToken;
@@ -28,7 +29,10 @@ export default function GoogleButton({ text = "continue_with", onToken }: Props)
     mountGoogleButton(element, text, (token, nonce) => latest.current(token, nonce))
       .then((stopper) => {
         if (gone) stopper();
-        else stop = stopper;
+        else {
+          stop = stopper;
+          setShown(true);
+        }
       })
       .catch((failure: unknown) => setError(failure instanceof Error ? failure.message : String(failure)));
     return () => {
@@ -39,7 +43,14 @@ export default function GoogleButton({ text = "continue_with", onToken }: Props)
 
   return (
     <div className="google-button">
-      <div ref={box} className="google-button-frame" />
+      <div className="google-button-slot">
+        {!shown && !error && (
+          <div className="google-button-placeholder" aria-hidden="true">
+            Loading Google sign-in…
+          </div>
+        )}
+        <div ref={box} className="google-button-frame" />
+      </div>
       {error && (
         <p className="account-error" role="alert">
           {error}

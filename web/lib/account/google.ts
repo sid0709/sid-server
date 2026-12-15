@@ -58,10 +58,14 @@ export async function mountGoogleButton(
   text: ButtonText,
   onToken: (idToken: string, nonce: string) => void,
 ): Promise<() => void> {
-  const google = await load();
+  const fresh = () => send<{ nonce: string }>("POST", "/v1/auth/nonce").then((answer) => answer.nonce);
+  // Google's script and the first nonce load side by side: each is a round trip, and the button needs both.
+  const [google, first] = await Promise.all([load(), fresh()]);
   let stopped = false;
+  let ready: string | null = first;
   const arm = async () => {
-    const { nonce } = await send<{ nonce: string }>("POST", "/v1/auth/nonce");
+    const nonce = ready ?? (await fresh());
+    ready = null;
     if (stopped) return;
     google.initialize({
       client_id: GOOGLE_CLIENT_ID,

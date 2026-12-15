@@ -212,9 +212,42 @@
   gap: 10px;
 }
 
+.google-button-slot {
+  position: relative;
+  min-height: 44px;
+  max-width: 400px;
+}
+
 .google-button-frame {
   min-height: 44px;
   max-width: 400px;
+}
+
+/* Stands where Google's button will be while its script, the nonce and its frame load (Google draws the button
+   200 to 400 pixels wide and 44 tall, a pill). */
+.google-button-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  animation: google-wait 1.4s ease-in-out infinite;
+}
+
+@keyframes google-wait {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .google-button-placeholder {
+    animation: none;
+  }
 }
 
 .account-callout {

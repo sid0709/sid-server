@@ -25,6 +25,9 @@ export default function AccountPage() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
+      {/* Start reaching Google while the page loads: its script and button frame come from accounts.google.com. */}
+      <link rel="preconnect" href="https://accounts.google.com" />
+      <link rel="preload" as="script" href="https://accounts.google.com/gsi/client" />
       <LegalHeader />
       <main id="main-content" className="account">
         <div className="container account-layout">
