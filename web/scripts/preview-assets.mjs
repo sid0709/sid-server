@@ -3,8 +3,7 @@
 //
 //   node scripts/preview-assets.mjs [path/to/sid]      (default: ../../sid, the Sid repository beside this one)
 //
-// It writes components/preview/data/*.ts and public/preview/*.svg; both are committed, so the site builds without the
-// Sid repository.
+// The generated data, preview assets and favicon are committed, so the site builds without the Sid repository.
 
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -78,8 +77,14 @@ const phoneSources = [
 // SidIcon looks a name up in BROWSER_ICONS, then MORE_ICONS, then ICONS: later tables here win.
 const phone = Object.assign({}, ...phoneSources.map(([source, table]) => phoneTable(source, table)));
 
-const markSource = "crates/desktop/assets/sid-mark.svg";
-const mark = read(markSource).match(/\sd="([^"]+)"/)[1];
+const markSource = "assets/sid-logo.svg";
+const markArtwork = read(markSource);
+const mark = Array.from(markArtwork.matchAll(/<path\s+d="([^"]+)"/g), ([, path]) => path.replace(/\s+/g, " ")).join(" ");
+const viewBox = markArtwork.match(/\bviewBox="([^"]+)"/)?.[1];
+if (!mark || !viewBox) throw new Error(`missing mark artwork in ${markSource}`);
+
+const icon = read("assets/icon/AppIcon-Light.svg").replace('width="1024" height="1024"', 'width="32" height="32"');
+writeFileSync(join(web, "app/icon.svg"), icon);
 
 const out = join(web, "components/preview/data");
 mkdirSync(out, { recursive: true });
@@ -93,7 +98,7 @@ writeFileSync(
 );
 writeFileSync(
   join(out, "sid-mark.ts"),
-  `${header([markSource])}/** The Sid mark on its 82.56 × 100 grid. */\nexport const SID_MARK_PATH = ${JSON.stringify(mark)};\n`,
+  `${header([markSource])}export const SID_MARK_VIEWBOX = ${JSON.stringify(viewBox)};\nexport const SID_MARK_PATH = ${JSON.stringify(mark)};\n`,
 );
 
 const logos = join(web, "public/preview");

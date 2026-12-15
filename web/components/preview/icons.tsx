@@ -4,6 +4,8 @@ import { MAC_ICONS } from "./data/mac-icons";
 import { PHONE_ICONS } from "./data/phone-icons";
 import { SID_MARK_PATH } from "./data/sid-mark";
 
+export { SidMark } from "../SidMark";
+
 // The glyphs of the live previews, drawn from the apps' own icon tables (scripts/preview-assets.mjs copies them).
 
 /** An icon of the Mac app: its artwork on a 24 × 24 grid, stroked or filled in the color of the text, as GPUI draws it. */
@@ -69,31 +71,16 @@ export function PhoneIcon({ name, size = 24, color, stroke = 1.8 }: { name: stri
   );
 }
 
-/** The Sid mark, `width` wide and in proportion (82.56 × 100). */
-export function SidMark({ width, color, style }: { width: number; color: string; style?: CSSProperties }) {
-  return (
-    <svg
-      width={width}
-      height={(width * 100) / 82.56}
-      viewBox="0 0 82.56 100"
-      aria-hidden="true"
-      style={{ flex: "none", ...style }}
-    >
-      <path d={SID_MARK_PATH} fill={color} />
-    </svg>
-  );
-}
-
-/** The mark's glow on the start page (sid-glow.svg): the same shape, blurred, on a grid 32 units larger on each side. */
+/** The start page's soft glow, using the same padding and blur as the desktop asset. */
 export function SidGlow({ color, style }: { color: string; style?: CSSProperties }) {
   return (
-    <svg viewBox="-32 -32 146.56 164" aria-hidden="true" style={style}>
+    <svg viewBox="-259.52 -259.52 1330.04 1330.04" aria-hidden="true" style={style}>
       <defs>
         <filter id="sid-preview-glow" x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="13" />
+          <feGaussianBlur stdDeviation="105.43" />
         </filter>
       </defs>
-      <path d={SID_MARK_PATH} fill={color} filter="url(#sid-preview-glow)" />
+      <path d={SID_MARK_PATH} fill={color} fillRule="evenodd" filter="url(#sid-preview-glow)" />
     </svg>
   );
 }
