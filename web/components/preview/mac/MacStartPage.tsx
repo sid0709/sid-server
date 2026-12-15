@@ -42,7 +42,6 @@ export default function MacStartPage({ width, dark, onOpen, onAsk }: Props) {
   const [text, setText] = useState("");
   const [focused, setFocused] = useState(false);
   const markHeight = Math.min(Math.max(Math.min(WINDOW_HEIGHT * 0.14, 1280 * 0.17), 92), 170) * 1.15;
-  const markWidth = markHeight * 0.8256;
   const hour = now?.getHours() ?? 9;
   const time = now ? `${hour % 12 === 0 ? 12 : hour % 12}:${String(now.getMinutes()).padStart(2, "0")}` : "";
   const date = now
@@ -65,7 +64,7 @@ export default function MacStartPage({ width, dark, onOpen, onAsk }: Props) {
         </div>
       </div>
 
-      <div className="pm-mark" style={{ width: markWidth, height: markHeight }}>
+      <div className="pm-mark" style={{ width: markHeight, height: markHeight }}>
         {focused && <i className="pm-mark-halo" style={{ boxShadow: `0 0 ${markHeight * 0.5}px rgba(${COLOR}, 0.26)` }} />}
         <SidGlow
           color={`rgb(${COLOR})`}
@@ -73,11 +72,11 @@ export default function MacStartPage({ width, dark, onOpen, onAsk }: Props) {
             position: "absolute",
             left: -markHeight * 0.32,
             top: -markHeight * 0.32,
-            width: markWidth + markHeight * 0.64,
+            width: markHeight * 1.64,
             height: markHeight * 1.64,
           }}
         />
-        <SidMark width={markWidth} color={`rgb(${COLOR})`} style={{ position: "relative" }} />
+        <SidMark width={markHeight} color={`rgb(${COLOR})`} style={{ position: "relative" }} />
       </div>
 
       <form

@@ -34,10 +34,16 @@
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  color: var(--on-accent);
-  background: linear-gradient(160deg, #5b86ff, var(--accent-solid));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 6px 16px -4px var(--glow-cobalt);
+  color: #f7f5f0;
+  background: linear-gradient(#343437, #202023);
+  border: 1px solid #525255;
   transition: transform 0.4s var(--ease);
+}
+
+html[data-theme="light"] .brand-mark {
+  color: #171717;
+  background: linear-gradient(#fdfcf9, #efede8);
+  border-color: #d7d4ce;
 }
 
 .brand:hover .brand-mark {
