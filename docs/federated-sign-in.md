@@ -184,7 +184,7 @@ Nonces: 20 a minute per address. Provider sign-ins: 10 a minute per address and 
 | iOS | The iPhone app | Bundle id `org.sid.browser`, team `MKYG9C684S`. Client `673092162433-50qjrbek69mjannkdheq4vnebghaqcd5` (15 December). |
 | Desktop app | The Mac app | A new client, separate from the Gmail and Calendar one (`sid/docs/google-client.md`). Client `673092162433-ekjm8lu7grpv61pfjodq4vadkcno7nru` (15 December; `secrets/client_secret_desktop.json`, its secret goes only into Mac builds). |
 
-The OAuth consent screen: app name Sid, support email `sid@acornapply.com`, home page `https://helpmesid.com`, privacy policy `https://helpmesid.com/privacy/`, terms `https://helpmesid.com/terms/`, authorized domain `helpmesid.com`, scopes `openid`, `email`, `profile` only. These are not sensitive scopes, so publishing the app needs Google's brand check and no security assessment (unlike the Gmail scope of the other client).
+The OAuth consent screen: app name Sid, support email `sid@helpmesid.com`, home page `https://helpmesid.com`, privacy policy `https://helpmesid.com/privacy/`, terms `https://helpmesid.com/terms/`, authorized domain `helpmesid.com`, scopes `openid`, `email`, `profile` only. These are not sensitive scopes, so publishing the app needs Google's brand check and no security assessment (unlike the Gmail scope of the other client).
 
 Only client ids go into Sid's configuration and the server's; the web client's secret is not used anywhere. The desktop client's secret goes into the release runner's `.env` and is built into the Mac app (7, and 4.1).
 

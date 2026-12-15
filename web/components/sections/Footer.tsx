@@ -14,7 +14,7 @@ export default function Footer() {
           <a href="/account/">Account</a>
           <a href="/privacy/">Privacy</a>
           <a href="/terms/">Terms</a>
-          <a href="mailto:sid@acornapply.com">Contact</a>
+          <a href="mailto:sid@helpmesid.com">Contact</a>
         </nav>
         <a className="footer-status" href="/healthz" data-state={info.state}>
           <i aria-hidden="true"></i>

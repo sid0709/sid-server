@@ -161,7 +161,7 @@ export default function TermsPage() {
 
       <Part id="contact" title={parts.contact}>
         <p>
-          Questions about these terms: <a href="mailto:sid@acornapply.com">sid@acornapply.com</a>.
+          Questions about these terms: <a href="mailto:sid@helpmesid.com">sid@helpmesid.com</a>.
         </p>
       </Part>
     </LegalPage>

@@ -79,7 +79,7 @@ export default function PrivacyPage() {
         <>
           This policy covers Sid for Mac, Sid for iPhone and iPad, the optional Sid account service and this website,
           helpmesid.com. “We” means the team that makes Sid, whom you can reach at{" "}
-          <a href="mailto:sid@acornapply.com">sid@acornapply.com</a>.
+          <a href="mailto:sid@helpmesid.com">sid@helpmesid.com</a>.
         </>
       }
       updated={{ iso: "2026-12-14", text: "14 December 2026" }}
@@ -269,7 +269,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             You can also ask us to delete your account, or for a copy of what the server holds for it, at{" "}
-            <a href="mailto:sid@acornapply.com">sid@acornapply.com</a>.
+            <a href="mailto:sid@helpmesid.com">sid@helpmesid.com</a>.
           </li>
         </ul>
       </Part>
@@ -354,7 +354,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           In the app you can see your devices, remove them and delete your account. For anything else, write to{" "}
-          <a href="mailto:sid@acornapply.com">sid@acornapply.com</a>; we answer within 10 days. You may also complain to
+          <a href="mailto:sid@helpmesid.com">sid@helpmesid.com</a>; we answer within 10 days. You may also complain to
           your data protection authority.
         </p>
       </Part>
@@ -368,7 +368,7 @@ export default function PrivacyPage() {
 
       <Part id="contact" title={parts.contact}>
         <p>
-          Questions, requests or complaints: <a href="mailto:sid@acornapply.com">sid@acornapply.com</a>.
+          Questions, requests or complaints: <a href="mailto:sid@helpmesid.com">sid@helpmesid.com</a>.
         </p>
       </Part>
     </LegalPage>
