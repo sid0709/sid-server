@@ -17,9 +17,8 @@ export const metadata: Metadata = {
   referrer: "strict-origin",
 };
 
-// /account/: continue with Google (or an email and password), see the devices and sign-in methods, sign out, delete
-// the account. With Google the website holds no keys; with a password Sid's own code makes them in the browser
-// (lib/account). The page explains what that means beside the form.
+// /account/: continue with Google, see the devices and sign-in methods, sign out, delete the account. The website
+// holds no keys: they are made and kept by the Sid apps. The page explains what that means beside the button.
 export default function AccountPage() {
   return (
     <>
@@ -51,11 +50,6 @@ export default function AccountPage() {
               <li>
                 <strong>The website only manages the account.</strong> Signed in here, it can list and remove devices,
                 link Google, and delete the account. It cannot read or change what you sync.
-              </li>
-              <li>
-                <strong>Rather use a password?</strong> Sid&apos;s own key code then runs in this page and turns the
-                password into keys on your device; the service never receives the password. Or create the account in
-                the app: Settings &gt; Sid Account.
               </li>
             </ul>
           </div>

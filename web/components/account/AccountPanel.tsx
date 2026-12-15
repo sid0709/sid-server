@@ -99,8 +99,9 @@ export default function AccountPanel({ onSignedOut }: { onSignedOut: () => void 
           </p>
         ) : (
           <p className="account-note">
-            Next, open Sid on each device and sign in with this email and password in Settings &gt; Sid Account. Your
-            bookmarks, history, reading list and open tabs then sync, encrypted on the device.
+            Sid signs in with Google now: link Google below, then open Sid on each device and choose Continue with
+            Google in Settings &gt; Sid Account. Your bookmarks, history, reading list and open tabs then sync,
+            encrypted on the device.
           </p>
         )}
       </div>

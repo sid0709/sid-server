@@ -139,32 +139,6 @@
   font-size: 0.86rem;
 }
 
-.recovery-key {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px dashed var(--accent-border);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-}
-
-.recovery-key code {
-  flex: 1;
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  line-height: 1.6;
-  word-break: break-word;
-  color: var(--text);
-}
-
-.account-check {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: 0.92rem;
-}
-
 .account-facts {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -253,31 +227,6 @@
 
 .account-card .account-callout strong {
   color: var(--text);
-}
-
-.account-password {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--bg-elev);
-}
-
-.account-password > summary {
-  padding: 16px 22px;
-  color: var(--text-muted);
-  font-size: 0.92rem;
-  cursor: pointer;
-}
-
-.account-password > summary:hover,
-.account-password[open] > summary {
-  color: var(--text);
-}
-
-.account-password > .account-card {
-  border: 0;
-  border-top: 1px solid var(--border);
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  box-shadow: none;
 }
 
 .btn-danger {
