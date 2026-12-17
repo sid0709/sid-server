@@ -1,0 +1,11 @@
+{
+  "client_id": "https://helpmesid.com/oauth/client.json",
+  "client_name": "Sid",
+  "client_uri": "https://helpmesid.com",
+  "policy_uri": "https://helpmesid.com/privacy/",
+  "tos_uri": "https://helpmesid.com/terms/",
+  "redirect_uris": ["http://127.0.0.1/callback"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none"
+}
