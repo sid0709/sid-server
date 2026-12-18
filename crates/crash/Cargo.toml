@@ -23,7 +23,7 @@ memchr = "2"
 minidump = "0.28"
 serde.workspace = true
 serde_json.workspace = true
-sha2 = "0.10"
+sha2 = "0.11"
 sid-svc = { path = "../svc", default-features = false, features = ["http", "sqlite"] }
 thiserror.workspace = true
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "process", "time", "io-util", "sync", "net"] }
