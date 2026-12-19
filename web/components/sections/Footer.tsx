@@ -11,6 +11,7 @@ export default function Footer() {
         <span className="footer-brand">Sid Browser</span>
         <span>No analytics. No remote collection.</span>
         <nav className="footer-links" aria-label="Account, policies and contact">
+          <a href="/changelog/">Changelog</a>
           <a href="/account/">Account</a>
           <a href="/privacy/">Privacy</a>
           <a href="/terms/">Terms</a>

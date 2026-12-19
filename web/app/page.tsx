@@ -13,6 +13,7 @@ import Mobile from "../components/sections/Mobile";
 import Privacy from "../components/sections/Privacy";
 import Strip from "../components/sections/Strip";
 import Sync from "../components/sections/Sync";
+import WhatsNew from "../components/sections/WhatsNew";
 
 export default function Page() {
   return (
@@ -32,6 +33,7 @@ export default function Page() {
         <Benchmarks />
         <Mobile />
         <Developers />
+        <WhatsNew />
         <FinalCta />
       </main>
       <Footer />

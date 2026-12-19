@@ -12,6 +12,7 @@ const links = [
   ["#sync", "Sync"],
   ["#privacy", "Privacy"],
   ["#developers", "For developers"],
+  ["#whats-new", "What's new"],
 ] as const;
 
 export default function Header() {
