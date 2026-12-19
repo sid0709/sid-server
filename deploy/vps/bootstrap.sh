@@ -33,6 +33,9 @@ chown sid-deploy:sid-deploy "$authorized_keys"
 chmod 600 "$authorized_keys"
 
 install -d -o sid-deploy -g sid-deploy -m 0755 "$web_root" "$web_root/releases"
+# The Mac app is served from here (nginx: /downloads/). It is not in releases/, which every site deploy replaces. It
+# belongs to the administrator who runs this, who uploads each new release with scp, without root.
+install -d -o "${SUDO_USER:-root}" -g "$(id -gn "${SUDO_USER:-root}")" -m 0755 "$web_root/downloads"
 
 install -o root -g root -m 0755 "$here/sid-deploy-receive" /usr/local/sbin/sid-deploy-receive
 install -o root -g root -m 0755 "$here/sid-deploy-install" /usr/local/sbin/sid-deploy-install
