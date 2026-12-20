@@ -1,0 +1,433 @@
+/*
+  The changelog page: a title block with numbers, a filter (radio buttons, no script), the days in the order they
+  happened with a list of them beside, and under each day its changes. A change is a tag (New, Fix, Faster), its
+  area, its title and the version it came in; the note of what it did opens under it.
+*/
+
+.changelog {
+  padding: 72px 0 112px;
+}
+
+.cl-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cl-stats li {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--glass);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.cl-stats strong {
+  color: var(--text);
+}
+
+/* The filter */
+
+.cl-controls {
+  position: sticky;
+  top: 64px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 40px;
+  padding: 12px 0;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.cl-filter input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cl-filter label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.cl-filter label small {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-subtle);
+}
+
+.cl-filter label:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.cl-filter input:checked + label {
+  color: var(--text);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.cl-filter input:focus-visible + label {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cl-expand {
+  margin-left: auto;
+}
+
+/* What the filter hides: the changes of the other kinds, then the days left with none, and their entries in the list. */
+
+.cl-page:has(#cl-new:checked) .cl-item:not([data-kind="new"]),
+.cl-page:has(#cl-fix:checked) .cl-item:not([data-kind="fix"]),
+.cl-page:has(#cl-faster:checked) .cl-item:not([data-kind="faster"]) {
+  display: none;
+}
+
+.cl-page:has(#cl-new:checked) .cl-day:not(:has(.cl-item[data-kind="new"])),
+.cl-page:has(#cl-fix:checked) .cl-day:not(:has(.cl-item[data-kind="fix"])),
+.cl-page:has(#cl-faster:checked) .cl-day:not(:has(.cl-item[data-kind="faster"])),
+.cl-page:has(#cl-new:checked) .cl-toc li:not([data-kinds~="new"]),
+.cl-page:has(#cl-fix:checked) .cl-toc li:not([data-kinds~="fix"]),
+.cl-page:has(#cl-faster:checked) .cl-toc li:not([data-kinds~="faster"]) {
+  display: none;
+}
+
+/* The days */
+
+.cl-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 78ch);
+  gap: 64px;
+  align-items: start;
+}
+
+.cl-toc {
+  top: 140px;
+}
+
+.cl-toc ol {
+  counter-reset: none;
+}
+
+.cl-toc a::before {
+  content: none;
+}
+
+.cl-day {
+  padding: 0;
+  margin-top: 56px;
+  scroll-margin-top: 140px;
+}
+
+.cl-day:first-child {
+  margin-top: 0;
+}
+
+.cl-day header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cl-day h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.cl-day header p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-subtle);
+}
+
+.cl-range {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+}
+
+.cl-latest {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.cl-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cl-item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.cl-tag {
+  align-self: start;
+  justify-self: start;
+  margin-top: 2px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cl-tag-new {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.cl-tag-fix {
+  background: var(--signal-soft);
+  color: var(--signal);
+}
+
+.cl-tag-faster {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.cl-main details summary,
+.cl-flat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.cl-main details summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.cl-main details summary::-webkit-details-marker {
+  display: none;
+}
+
+.cl-main details summary::after {
+  content: "+";
+  margin-left: auto;
+  font-family: var(--font-mono);
+  color: var(--text-subtle);
+}
+
+.cl-main details[open] summary::after {
+  content: "–";
+}
+
+.cl-main details summary:hover .cl-title {
+  text-decoration: underline;
+  text-decoration-color: var(--accent-border);
+  text-underline-offset: 3px;
+}
+
+.cl-main details summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.cl-area {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-subtle);
+}
+
+.cl-title {
+  font-weight: 500;
+}
+
+.cl-ver {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-subtle);
+}
+
+.cl-main details p {
+  margin: 10px 0 0;
+  max-width: 68ch;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+/* Narrow screens: the list of days goes, and the tag sits over the change. */
+
+@media (max-width: 900px) {
+  .cl-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cl-toc {
+    display: none;
+  }
+
+  .cl-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .cl-expand {
+    margin-left: 0;
+  }
+}
+
+/* The short list on the home page */
+
+.whats-new .wn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.wn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 22px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--glass);
+}
+
+.wn-card .cl-tag {
+  margin: 0;
+}
+
+.wn-card h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.wn-card p {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.wn-card footer {
+  margin-top: auto;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-subtle);
+}
+
+.wn-more {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 32px;
+}
+
+.wn-more span {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-subtle);
+}
+
+/* What the download card says about the file */
+
+.dl-card {
+  display: grid;
+  gap: 14px;
+  max-width: 640px;
+  margin: 36px auto 0;
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  text-align: left;
+}
+
+.dl-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.dl-facts strong {
+  color: var(--text);
+}
+
+.dl-card code {
+  display: block;
+  overflow-x: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--bg-code);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.dl-card ol {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+.dl-card h3 {
+  margin: 0;
+  font-size: 0.74rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
