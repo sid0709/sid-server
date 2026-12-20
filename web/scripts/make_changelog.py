@@ -17,10 +17,19 @@ from pathlib import Path
 SUBJECT = re.compile(r"^(feat|fix|perf)(?:\(([^)]+)\))?!?: (.+?)(?: \((\d+\.\d+\.\d+)\))?$")
 KINDS = {"feat": "new", "fix": "fix", "perf": "faster"}
 
+# What the site says about a few commits is not what their message says. Both tables are keyed by the first eight
+# characters of the commit's hash, so they never repeat the words they replace. A commit in LEFT_OUT is not listed
+# (the change is gone from the app); one in NOTES gets that note instead of its message's first paragraph.
+LEFT_OUT = {"f7f526cb"}
+NOTES = {
+    "0805d62f": "The phone could not make an account on Sid's hosted server: that server asks for an invite code and "
+                "the iPhone form had no field for it (the Mac's has one since 1.27.1). Now:",
+}
+
 
 def history(repo):
     out = subprocess.run(
-        ["git", "log", "--no-merges", "--date=short", "--format=%x1e%h%x1f%ad%x1f%s%x1f%b"],
+        ["git", "log", "--no-merges", "--date=short", "--format=%x1e%H%x1f%ad%x1f%s%x1f%b"],
         cwd=repo, check=True, capture_output=True, text=True).stdout
     for record in out.split("\x1e")[1:]:
         sha, date, subject, body = record.split("\x1f", 3)
@@ -52,7 +61,7 @@ def main():
     changes = []
     for sha, date, subject, body in history(args.repo):
         found = SUBJECT.match(subject)
-        if not found:
+        if not found or sha[:8] in LEFT_OUT:
             continue
         kind, scope, title, version = found.groups()
         changes.append({
@@ -61,7 +70,7 @@ def main():
             "kind": KINDS[kind],
             "area": scope or "",
             "title": sentence(title),
-            "note": first_paragraph(body),
+            "note": NOTES.get(sha[:8]) or first_paragraph(body),
         })
     target = Path(__file__).resolve().parents[1] / "lib" / "changelog-data.ts"
     target.write_text(

@@ -13,7 +13,7 @@ client ──443──> nginx (certbot TLS) ──/v1/*, /healthz──> 127.0.0
                                     └─ everything else ─> /var/www/helpmesid.com/current   (static files)
 ```
 
-The service moved here from `browser.acornapply.com` on 2026-12-15 (same VPS, same database). That site, its
+The service moved here from its first address on 2026-12-15 (same VPS, same database). That site, its
 certificate and its web root were removed; Google sign-in moved to new clients at the same time
 (`SID_OIDC_GOOGLE_CLIENT_IDS`, `web/lib/account/google.ts`). The deploy secret `VPS_HOST` is the VPS's address, not a
 host name, so renaming a site never touches it.

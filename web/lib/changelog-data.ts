@@ -1101,14 +1101,6 @@ export const changes: Change[] = [
  },
  {
   "date": "2026-12-15",
-  "version": "1.74.1",
-  "kind": "fix",
-  "area": "profile",
-  "title": "A saved account server that moved follows the move",
-  "note": "Profiles that saved https://browser.acornapply.com as their account server now load it as https://helpmesid.com, where Sid's hosted server moved on 2026-12-15; a rebuild alone would have kept them on the retired address."
- },
- {
-  "date": "2026-12-15",
   "version": "1.74.0",
   "kind": "new",
   "area": "agent",
@@ -1697,7 +1689,7 @@ export const changes: Change[] = [
   "kind": "new",
   "area": "",
   "title": "IPhone sign-up takes an invite code and offers the hosted server",
-  "note": "The phone could not make an account on browser.acornapply.com: that server asks for an invite code and the iPhone form had no field for it (the Mac's has one since 1.27.1). Now:"
+  "note": "The phone could not make an account on Sid's hosted server: that server asks for an invite code and the iPhone form had no field for it (the Mac's has one since 1.27.1). Now:"
  },
  {
   "date": "2026-12-11",
