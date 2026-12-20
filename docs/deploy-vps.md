@@ -86,19 +86,32 @@ Locally: `cd web && npm ci && npm run dev`. The sync card says "not reachable" u
 
 The download button of the page points at `/downloads/SID-macos-arm64.dmg`, and the page reads `/downloads/latest.json` to show the version, size and checksum of what is there. **The same folder is the feed of the app's own updater** (Sid 1.153.0 and later): every five hours a running Sid reads `latest.json`, and when its `version` is newer than the build's it downloads `SID-macos-arm64.zip`, `SHA256SUMS` and `SHA256SUMS.sig` from this folder (the names are fixed; the app takes no address from the feed), checks the signature against the release key built into it, and puts the new copy in place when the person quits Sid. So a release is published by uploading it, nothing else.
 
-After a release is built (`python3 packaging/release.py build` in the `sid` repository, which signs, notarizes and signs the checksums), upload it from the machine that built it:
+A release is published by one command in the `sid` repository, `packaging/release-mac.sh` (sid's docs/release.md): it builds, signs and notarizes the app, copies it with its changelog into `mac-releases/<version>/` here (git-ignored), and runs **`deploy/release/publish-mac.sh <version>`**, which:
+
+1. checks that this checkout is on `main`, has no changed or new files, is not behind `origin/main` and is ahead of it only by its own release commits, that the VPS takes the upload (`deploy/vps/upload-release.sh --check`), that the files match their `SHA256SUMS`, and that the changelog is one the website can draw (`deploy/release/check_changelog.py`);
+2. puts the changelog in `web/content/changelog.json` and commits that file alone (`release: Sid X.Y.Z for the Mac`);
+3. tags the commit `mac-vX.Y.Z` (never moved or made twice; sid-server's own version stays the one in `Cargo.toml`);
+4. uploads the release with `deploy/vps/upload-release.sh mac-releases/<version> <version>`;
+5. pushes `main` and the tag, so `deploy-site.yml` builds the site with the new changelog and puts it on the VPS.
+
+A step that an earlier run finished is skipped, so a release that stopped is run again from sid. `publish-mac.sh <version> --changelog-only` publishes a corrected changelog without a tag or an upload; `--check` runs the checks of step 1 that need no files. To upload by hand:
 
 ```sh
-deploy/vps/upload-release.sh <dist folder, e.g. target/dist/1.153.0> 1.153.0
+deploy/vps/upload-release.sh <dist folder, e.g. ../sid/target/dist/2.0.0> 2.0.0
+deploy/vps/upload-release.sh --check      # only log in and see that the folder takes files
 ```
 
-It checks the files against `SHA256SUMS`, uploads the zip and the dmg under a temporary name, checks them again on the server, renames them, uploads the checksums and the signature, and uploads `latest.json` **last**, because that file is what tells running copies that a version exists: they must find every file it points at. (The same by hand: `scp` each file to `/var/www/helpmesid.com/downloads/`, `latest.json` at the end.)
+It checks the files against `SHA256SUMS`, uploads the zip and the dmg under a temporary name, checks them again on the server, renames them (a file the server already holds with the right SHA-256 is not sent again), uploads the checksums and the signature, and uploads `latest.json` **last**, because that file is what tells running copies that a version exists: they must find every file it points at. (The same by hand: `scp` each file to `/var/www/helpmesid.com/downloads/`, `latest.json` at the end.)
 
 `latest.json` is `{"version": "1.153.0", "file": "SID-macos-arm64.dmg", "size": 398008002, "sha256": "…", "date": "2026-12-19", "notarized": true}`; the updater reads only `version`. A bad release is taken back by uploading the previous one's files and `latest.json` (a copy cannot go to an older version by itself: a running Sid updates only to a newer one, and Settings > About can go back to the copy it kept). The folder is made by `bootstrap.sh` (run it again after pulling a change of the routes: `sudo bash bootstrap.sh`).
 
 ## The changelog
 
-`web/app/changelog/` is made from `web/lib/changelog-data.ts`, which `python3 web/scripts/make_changelog.py` writes from the commit history of the Sid app (`../sid`): every `feat`, `fix` and `perf` commit, with the first paragraph of its message as the note. Run it before a release and commit the result; the site builds without the app's repository.
+`web/app/changelog/` and the home page's "What's new" are drawn from `web/content/changelog.json` when the site is built. People write Sid's changelog in the `sid` repository (`changelog.json` there; sid's docs/changelog.md is the guide), and `deploy/release/publish-mac.sh` puts the published copy here with each release, each release's date added. Change the words in `sid`, not here: the next publish replaces this file.
+
+- `web/lib/changelog.ts` reads and checks the file; a file without the expected shape stops the build, so the live page keeps the last good changelog. `deploy/release/check_changelog.py` checks the same shape before the file is committed.
+- A change's `body` and a release's `summary` are markdown, drawn by `web/components/changelog/Markdown.tsx`: paragraphs, lists, bold, italic, inline code and links. Anything else keeps its words and loses its markup, and raw HTML is never drawn.
+- The history starts at Sid 2.0.0; until the first release the page says that the notes begin with the next release.
 
 ## Day to day
 
