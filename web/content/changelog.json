@@ -1,3 +1,74 @@
 {
-  "releases": []
+  "releases": [
+    {
+      "version": "2.0.0",
+      "date": "2026-12-20",
+      "summary": "The first release of Sid 2: tabs that move as you drag them, a guide through macOS permissions, a new start page and toolbar, and Google sign-in that works again.",
+      "changes": [
+        {
+          "kind": "new",
+          "area": "tabs",
+          "title": "Dragged tabs move, group and merge windows while you drag",
+          "body": "- Tabs dragged along the tab strip take their new place as you go.\n- Drop a tab on the middle of another tab to make a group of the two. Drag it between the tabs of a group to join that group, or away from them to leave it.\n- A tab dragged over another window's tab strip joins it at once, and the two windows become one.\n- Tabs slide to their new places, also when the tabs switch between down the side and across the top."
+        },
+        {
+          "kind": "new",
+          "area": "permissions",
+          "title": "Sid guides you through the permissions macOS asks for",
+          "body": "When macOS has to allow something first, Sid opens **System Settings** at the right list and shows a card under its window:\n\n- for **Full Disk Access**, which Sid needs to bring in your Chrome data, drag Sid's icon from the card into the list;\n- for the camera, the microphone and speech recognition, the card points to Sid's switch and tells you when it is on.\n\nThe card follows the System Settings window and goes away when you close either of them."
+        },
+        {
+          "kind": "fix",
+          "area": "account",
+          "title": "Continue with Google signs you in to your Sid account again"
+        },
+        {
+          "kind": "improved",
+          "area": "toolbar",
+          "title": "The address bar shows what the agent is doing",
+          "body": "With the tabs across the top, the agent's button is now a chip inside the address bar that always says what the agent is doing: **Idle**, **Working**, **Needs you**, **Paused** or **Stuck**. Back and Forward are now arrows, the shields button is an outline, and the split view button is no longer in the toolbar."
+        },
+        {
+          "kind": "new",
+          "area": "dock",
+          "title": "Right-click Sid in the Dock to reach its windows and profiles",
+          "body": "The Dock menu lists the open windows, every profile, **New Window** and **New Incognito Window**."
+        },
+        {
+          "kind": "new",
+          "area": "hutchpet",
+          "title": "Right-click HutchPet for its menu, and pick its size",
+          "body": "The menu has **Open Agent**, **Dance**, **Character**, **Size** (Small, Medium or Large), **Move Back to the Corner**, **HutchPet Settings…** and **Hide HutchPet**."
+        },
+        {
+          "kind": "improved",
+          "area": "new tab",
+          "title": "The new tab page has a new look, with a large clock and a greeting",
+          "body": "A warm, lit background with the date, a large clock and a greeting that uses your profile's first name."
+        },
+        {
+          "kind": "improved",
+          "area": "profiles",
+          "title": "The Sid Profiles window has a new look",
+          "body": "Each profile is a card with its picture or initials. Everything works as before."
+        },
+        {
+          "kind": "improved",
+          "area": "window",
+          "title": "The empty parts of the tab sidebar and the agent panel move the window"
+        },
+        {
+          "kind": "improved",
+          "area": "install",
+          "title": "The disk image opens on a window that shows how to install Sid",
+          "body": "Drag Sid onto **Applications**, then open it from there."
+        },
+        {
+          "kind": "fix",
+          "title": "Smaller fixes",
+          "body": "- Cards over a white page, such as tab search and a tab's hover card, have a visible edge.\n- In Korean, a group made by dragging one tab onto another gets a Korean name."
+        }
+      ]
+    }
+  ]
 }
