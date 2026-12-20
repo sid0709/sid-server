@@ -50,7 +50,7 @@ async fn a_crashpad_upload_is_stored_grouped_listed_downloaded_and_deleted() {
     let detail = admin_get(addr, &format!("/admin/reports/{id}"))
         .await
         .json();
-    assert_eq!(detail["sha256"], format!("{:x}", Sha256::digest(&dump)));
+    assert_eq!(detail["sha256"], sha256_hex(&dump));
     assert_eq!(detail["annotations"]["prod"], "Sid");
     assert_eq!(detail["annotations"]["switch-2"], "--lang=ko");
     assert!(detail["annotations"].get("guid").is_none());

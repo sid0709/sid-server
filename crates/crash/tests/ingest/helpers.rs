@@ -3,8 +3,22 @@
 
 use super::*;
 
+/// SHA-256 of `bytes` as 64 lowercase hex digits. It is worked out here, byte by byte, and not with the
+/// service's own `sha256_hex`, so the tests compare the service with an answer it did not produce. (A sha2
+/// 0.11 digest has no `LowerHex`, so `format!("{:x}", digest)` no longer compiles.)
+pub(super) fn sha256_hex(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+
+    Sha256::digest(bytes)
+        .iter()
+        .fold(String::with_capacity(64), |mut text, byte| {
+            write!(text, "{byte:02x}").expect("writing to a String cannot fail");
+            text
+        })
+}
+
 pub(super) fn dump_file(dir: &Path, dump: &[u8]) -> std::path::PathBuf {
-    let sha = format!("{:x}", Sha256::digest(dump));
+    let sha = sha256_hex(dump);
     dir.join("dumps")
         .join(&sha[0..2])
         .join(&sha[2..4])
