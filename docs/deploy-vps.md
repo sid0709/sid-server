@@ -27,7 +27,7 @@ host name, so renaming a site never touches it.
 | Configuration and secrets | `/etc/sid-server.env`, mode 0600, root only. Made on the first deploy; the token seed is generated on the VPS and never leaves it |
 | Data | `/var/lib/sid/sid.db`. It is embedded SQLite, so there is no database server to run. (The MongoDB, Redis and Qdrant on this machine belong to other apps; Sid does not use them) |
 | Landing page | `/var/www/helpmesid.com/releases/<time>/`, with the symlink `current` pointing at the live one. The newest five are kept |
-| Mac download | `/var/www/helpmesid.com/downloads/`, served at `https://helpmesid.com/downloads/`: `SID-macos-arm64.dmg`, `latest.json` (what the page shows: version, size, SHA-256, date), `SHA256SUMS` and its `.sig`. Owned by the administrator who ran `bootstrap.sh`, so a release is uploaded with `scp` and no root. Not under `releases/`, which every site deploy replaces |
+| Mac download | `/var/www/helpmesid.com/downloads/`, served at `https://helpmesid.com/downloads/`: `SID-macos-arm64.dmg`, `SID-macos-arm64.zip` (what the app updates from), `latest.json` (what the page and the app read: version, size, SHA-256, date), `SHA256SUMS` and its `.sig`. Owned by the administrator who ran `bootstrap.sh`, so a release is uploaded with `scp` and no root. Not under `releases/`, which every site deploy replaces |
 | nginx site | `/etc/nginx/sites-available/helpmesid.com`: first made from `deploy/vps/nginx-helpmesid.com.conf`, then edited by certbot (port 443, redirect). It includes the routes below |
 | nginx routes | `/etc/nginx/snippets/sid-browser.conf` (from `deploy/vps/nginx-browser-routes.conf`, refreshed by `bootstrap.sh`): `/v1/` and `/healthz` to the service, everything else from `current`, plus the security headers |
 | Certificate | `/etc/letsencrypt/live/helpmesid.com/`, renewed by the system's `certbot.timer` |
@@ -82,16 +82,19 @@ cd /var/www/helpmesid.com && sudo -u sid-deploy ln -sfn releases/<older> current
 
 Locally: `cd web && npm ci && npm run dev`. The sync card says "not reachable" until something answers `/v1/info` on the same origin; on the VPS the service does.
 
-## The Mac download
+## The Mac download and automatic updates
 
-The download button of the page points at `/downloads/SID-macos-arm64.dmg`, and the page reads `/downloads/latest.json` to show the version, size and checksum of what is there. After a release is built (`python3 packaging/release.py build` in the `sid` repository, which signs and notarizes it), upload it:
+The download button of the page points at `/downloads/SID-macos-arm64.dmg`, and the page reads `/downloads/latest.json` to show the version, size and checksum of what is there. **The same folder is the feed of the app's own updater** (Sid 1.153.0 and later): every five hours a running Sid reads `latest.json`, and when its `version` is newer than the build's it downloads `SID-macos-arm64.zip`, `SHA256SUMS` and `SHA256SUMS.sig` from this folder (the names are fixed; the app takes no address from the feed), checks the signature against the release key built into it, and puts the new copy in place when the person quits Sid. So a release is published by uploading it, nothing else.
+
+After a release is built (`python3 packaging/release.py build` in the `sid` repository, which signs, notarizes and signs the checksums), upload it from the machine that built it:
 
 ```sh
-scp SID-macos-arm64.dmg SHA256SUMS SHA256SUMS.sig acorn@<VPS>:/var/www/helpmesid.com/downloads/
-scp latest.json acorn@<VPS>:/var/www/helpmesid.com/downloads/     # upload it last: the page shows it
+deploy/vps/upload-release.sh <dist folder, e.g. target/dist/1.153.0> 1.153.0
 ```
 
-`latest.json` is `{"version": "1.152.2", "file": "SID-macos-arm64.dmg", "size": 398008002, "sha256": "…", "date": "2026-12-19", "notarized": true}`. The folder is made by `bootstrap.sh` (run it again after pulling a change of the routes: `sudo bash bootstrap.sh`).
+It checks the files against `SHA256SUMS`, uploads the zip and the dmg under a temporary name, checks them again on the server, renames them, uploads the checksums and the signature, and uploads `latest.json` **last**, because that file is what tells running copies that a version exists: they must find every file it points at. (The same by hand: `scp` each file to `/var/www/helpmesid.com/downloads/`, `latest.json` at the end.)
+
+`latest.json` is `{"version": "1.153.0", "file": "SID-macos-arm64.dmg", "size": 398008002, "sha256": "…", "date": "2026-12-19", "notarized": true}`; the updater reads only `version`. A bad release is taken back by uploading the previous one's files and `latest.json` (a copy cannot go to an older version by itself: a running Sid updates only to a newer one, and Settings > About can go back to the copy it kept). The folder is made by `bootstrap.sh` (run it again after pulling a change of the routes: `sudo bash bootstrap.sh`).
 
 ## The changelog
 
