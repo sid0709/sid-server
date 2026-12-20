@@ -15,3 +15,6 @@
 client_secret_*.json
 client_*.apps.googleusercontent.com.plist
 .DS_Store
+
+# What sid's packaging/release-mac.sh copies here for deploy/release/publish-mac.sh (a release: about 1 GB)
+/mac-releases/

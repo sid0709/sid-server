@@ -4,6 +4,10 @@
 #
 #   deploy/vps/upload-release.sh <dist folder of the release> <version>
 #   deploy/vps/upload-release.sh ~/sid/target/dist/1.153.0 1.153.0
+#   deploy/vps/upload-release.sh --check     only log in and see that the downloads folder takes files
+#
+# deploy/release/publish-mac.sh runs it as part of a release (sid's packaging/release-mac.sh). A file the server
+# already holds with the right SHA-256 is not sent again, so a release that stopped can simply be run again.
 #
 # The order matters: the files go up under a temporary name, are checked against SHA256SUMS on the server
 # and renamed, and latest.json goes LAST, because it is what tells running Sids that a new version exists:
@@ -12,9 +16,14 @@
 # notarized in latest.json.
 set -euo pipefail
 
-dist=${1:?usage: upload-release.sh <dist folder> <version>}
-version=${2:?usage: upload-release.sh <dist folder> <version>}
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must look like 1.2.3" >&2; exit 2; }
+check=0
+if [[ ${1:-} == --check ]]; then
+  check=1
+else
+  dist=${1:?usage: upload-release.sh <dist folder> <version>, or upload-release.sh --check}
+  version=${2:?usage: upload-release.sh <dist folder> <version>, or upload-release.sh --check}
+  [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must look like 1.2.3" >&2; exit 2; }
+fi
 
 here=$(cd "$(dirname "$0")" && pwd)
 env_file="$here/../../.env"
@@ -24,19 +33,34 @@ login="${SID_VPS_USER:-acorn}@$host"
 remote=/var/www/helpmesid.com/downloads
 files=(SID-macos-arm64.zip SID-macos-arm64.dmg)
 
+socket=$(mktemp -u /tmp/sidup.XXXXXX)
+opts=(-i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o ControlMaster=auto
+  -o "ControlPath=$socket" -o ControlPersist=5m)
+trap 'ssh "${opts[@]}" -O exit "$login" 2>/dev/null || true' EXIT
+
+if [[ $check == 1 ]]; then
+  [[ -f $HOME/.ssh/id_ed25519 ]] || { echo "~/.ssh/id_ed25519 is missing: it is the key that logs in to the VPS" >&2; exit 2; }
+  # shellcheck disable=SC2029  # the values are meant to expand here, on this machine
+  ssh "${opts[@]}" "$login" "test -d $remote && test -w $remote" \
+    || { echo "cannot log in to the VPS as ${SID_VPS_USER:-acorn} with ~/.ssh/id_ed25519, or $remote does not take files" >&2; exit 1; }
+  echo "the VPS takes uploads into $remote"
+  exit 0
+fi
+
 for name in "${files[@]}" SHA256SUMS SHA256SUMS.sig; do
   [[ -f $dist/$name ]] || { echo "$dist/$name is missing" >&2; exit 2; }
 done
 (cd "$dist" && shasum -a 256 -c SHA256SUMS)
 
-socket=$(mktemp -u /tmp/sidup.XXXXXX)
-opts=(-i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ControlMaster=auto
-  -o "ControlPath=$socket" -o ControlPersist=5m)
-trap 'ssh "${opts[@]}" -O exit "$login" 2>/dev/null || true' EXIT
-
 for name in "${files[@]}"; do
   expected=$(awk -v n="$name" '$2==n || $2=="*" n {print $1}' "$dist/SHA256SUMS")
   [[ -n $expected ]] || { echo "SHA256SUMS has no line for $name" >&2; exit 2; }
+  # shellcheck disable=SC2029
+  have=$(ssh "${opts[@]}" "$login" "if [ -f '$remote/$name' ]; then sha256sum '$remote/$name' | cut -d' ' -f1; fi")
+  if [[ $have == "$expected" ]]; then
+    echo "$name is already on the server"
+    continue
+  fi
   scp "${opts[@]}" "$dist/$name" "$login:$remote/$name.part"
   # shellcheck disable=SC2029  # the values are meant to expand here, on this machine
   ssh "${opts[@]}" "$login" \

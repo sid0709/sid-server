@@ -1,13 +1,12 @@
-import { changes } from "../../lib/changelog-data";
-import { KIND_LABEL, formatDate, countKinds, latestVersion } from "../../lib/changelog";
+import { KIND_LABEL, changeCount, excerpt, formatDate, releases } from "../../lib/changelog";
 
-// The newest things Sid learned, from the same list as the changelog page (lib/changelog-data.ts): the latest few new
-// features, each with what it does. Nothing is fetched.
+// What the newest release brought, from the same changelog as the changelog page (lib/changelog.ts): its first few
+// changes in the order they were written, the most important first. Nothing is fetched.
 const SHOWN = 6;
 
 export default function WhatsNew() {
-  const latest = changes.filter((change) => change.kind === "new" && change.note).slice(0, SHOWN);
-  const counts = countKinds();
+  const newest = releases[0];
+  const total = changeCount();
   return (
     <section id="whats-new" className="whats-new">
       <div className="container">
@@ -17,29 +16,33 @@ export default function WhatsNew() {
             Sid changes <span className="grad">every day.</span>
           </h2>
           <p className="section-lead">
-            Version {latestVersion()} is the newest. Here is what arrived last; the changelog has all {changes.length} changes
-            since the first release, {counts.new} new things and {counts.fix} fixes, with a note on each.
+            {newest
+              ? `Sid ${newest.version} is the newest release, from ${formatDate(newest.date)}. ${
+                  newest.summary ? `${excerpt(newest.summary, 200)} ` : ""
+                }Here is what it brought; the changelog has every release.`
+              : "The release notes begin with the next release of Sid: what is new, what got better and what was fixed will be here."}
           </p>
         </div>
-        <div className="wn-grid" data-reveal>
-          {latest.map((change) => (
-            <article className="wn-card" key={`${change.date}-${change.title}`}>
-              <span className={`cl-tag cl-tag-${change.kind}`}>{KIND_LABEL[change.kind]}</span>
-              <h3>{change.title}</h3>
-              <p>{change.note.length > 230 ? `${change.note.slice(0, 227).replace(/\s+\S*$/, "")}…` : change.note}</p>
-              <footer>
-                {change.area ? `${change.area} · ` : ""}
-                {change.version ? `${change.version} · ` : ""}
-                {formatDate(change.date)}
-              </footer>
-            </article>
-          ))}
-        </div>
+        {newest ? (
+          <div className="wn-grid" data-reveal>
+            {newest.changes.slice(0, SHOWN).map((change, index) => (
+              <article className="wn-card" key={`${newest.version}-${index}`}>
+                <span className={`cl-tag cl-tag-${change.kind}`}>{KIND_LABEL[change.kind]}</span>
+                <h3>{change.title}</h3>
+                {change.body ? <p>{excerpt(change.body)}</p> : null}
+                <footer>
+                  {change.area ? `${change.area} · ` : ""}
+                  {newest.version} · {formatDate(newest.date)}
+                </footer>
+              </article>
+            ))}
+          </div>
+        ) : null}
         <div className="wn-more" data-reveal>
           <a href="/changelog/" className="btn btn-secondary">
             Read the full changelog
           </a>
-          <span>{changes.length} changes and counting</span>
+          {total ? <span>{total === 1 ? "1 change so far" : `${total} changes and counting`}</span> : null}
         </div>
       </div>
     </section>

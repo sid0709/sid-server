@@ -180,7 +180,7 @@ Nonces: 20 a minute per address. Provider sign-ins: 10 a minute per address and 
 
 | Client type | For | Values |
 |---|---|---|
-| Web application | The website | Authorized JavaScript origins `https://helpmesid.com` and `https://www.helpmesid.com`; no redirect URI. Client `673092162433-7lrs9peglpfp95gkb0c8hmh94s4vcssi` (made 15 December in a new Google Cloud project, when the site moved from browser.acornapply.com; its file `client_secret_web.json` is in sid-server's `secrets/`, which git ignores). |
+| Web application | The website | Authorized JavaScript origins `https://helpmesid.com` and `https://www.helpmesid.com`; no redirect URI. Client `673092162433-7lrs9peglpfp95gkb0c8hmh94s4vcssi` (made 15 December in a new Google Cloud project, when the site moved to helpmesid.com; its file `client_secret_web.json` is in sid-server's `secrets/`, which git ignores). |
 | iOS | The iPhone app | Bundle id `org.sid.browser`, team `MKYG9C684S`. Client `673092162433-50qjrbek69mjannkdheq4vnebghaqcd5` (15 December). |
 | Desktop app | The Mac app | A new client, separate from the Gmail and Calendar one (`sid/docs/google-client.md`). Client `673092162433-ekjm8lu7grpv61pfjodq4vadkcno7nru` (15 December; `secrets/client_secret_desktop.json`, its secret goes only into Mac builds). |
 

@@ -1,7 +1,7 @@
 /*
-  The changelog page: a title block with numbers, a filter (radio buttons, no script), the days in the order they
-  happened with a list of them beside, and under each day its changes. A change is a tag (New, Fix, Faster), its
-  area, its title and the version it came in; the note of what it did opens under it.
+  The changelog page: a title block with numbers, a filter (radio buttons, no script), the releases newest first with
+  a list of them beside, and under each release its summary and its changes. A change is a tag (New, Improved, Fix),
+  its area and its title; its note (markdown, .cl-md) opens under it.
 */
 
 .changelog {
@@ -94,24 +94,25 @@
   margin-left: auto;
 }
 
-/* What the filter hides: the changes of the other kinds, then the days left with none, and their entries in the list. */
+/* What the filter hides: the changes of the other kinds, then the releases left with none, and their entries in the
+   list. */
 
 .cl-page:has(#cl-new:checked) .cl-item:not([data-kind="new"]),
-.cl-page:has(#cl-fix:checked) .cl-item:not([data-kind="fix"]),
-.cl-page:has(#cl-faster:checked) .cl-item:not([data-kind="faster"]) {
+.cl-page:has(#cl-improved:checked) .cl-item:not([data-kind="improved"]),
+.cl-page:has(#cl-fix:checked) .cl-item:not([data-kind="fix"]) {
   display: none;
 }
 
-.cl-page:has(#cl-new:checked) .cl-day:not(:has(.cl-item[data-kind="new"])),
-.cl-page:has(#cl-fix:checked) .cl-day:not(:has(.cl-item[data-kind="fix"])),
-.cl-page:has(#cl-faster:checked) .cl-day:not(:has(.cl-item[data-kind="faster"])),
+.cl-page:has(#cl-new:checked) .cl-release:not(:has(.cl-item[data-kind="new"])),
+.cl-page:has(#cl-improved:checked) .cl-release:not(:has(.cl-item[data-kind="improved"])),
+.cl-page:has(#cl-fix:checked) .cl-release:not(:has(.cl-item[data-kind="fix"])),
 .cl-page:has(#cl-new:checked) .cl-toc li:not([data-kinds~="new"]),
-.cl-page:has(#cl-fix:checked) .cl-toc li:not([data-kinds~="fix"]),
-.cl-page:has(#cl-faster:checked) .cl-toc li:not([data-kinds~="faster"]) {
+.cl-page:has(#cl-improved:checked) .cl-toc li:not([data-kinds~="improved"]),
+.cl-page:has(#cl-fix:checked) .cl-toc li:not([data-kinds~="fix"]) {
   display: none;
 }
 
-/* The days */
+/* The releases */
 
 .cl-layout {
   display: grid;
@@ -132,17 +133,17 @@
   content: none;
 }
 
-.cl-day {
+.cl-release {
   padding: 0;
   margin-top: 56px;
   scroll-margin-top: 140px;
 }
 
-.cl-day:first-child {
+.cl-release:first-child {
   margin-top: 0;
 }
 
-.cl-day header {
+.cl-release header {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -151,14 +152,14 @@
   border-bottom: 1px solid var(--border);
 }
 
-.cl-day h2 {
+.cl-release h2 {
   margin: 0;
   font-size: 1.5rem;
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
-.cl-day header p {
+.cl-release header p {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -166,13 +167,6 @@
   font-family: var(--font-mono);
   font-size: 0.76rem;
   color: var(--text-subtle);
-}
-
-.cl-range {
-  padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
-  color: var(--text-muted);
 }
 
 .cl-latest {
@@ -183,7 +177,9 @@
   font-weight: 600;
 }
 
-.cl-day ul {
+/* The list of changes (a change's note may hold lists of its own, which keep their markers). */
+
+.cl-release > ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -220,7 +216,7 @@
   color: var(--signal);
 }
 
-.cl-tag-faster {
+.cl-tag-improved {
   background: var(--ok-soft);
   color: var(--ok);
 }
@@ -279,18 +275,76 @@
   font-weight: 500;
 }
 
-.cl-ver {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-subtle);
-}
+/* A change's note and a release's summary: the markdown the changelog allows (paragraphs, lists, bold, italic, code,
+   links). */
 
-.cl-main details p {
-  margin: 10px 0 0;
+.cl-md {
   max-width: 68ch;
   font-size: 0.95rem;
   line-height: 1.65;
   color: var(--text-muted);
+}
+
+.cl-main details .cl-md {
+  margin: 10px 0 0;
+}
+
+.cl-md p,
+.cl-md ul,
+.cl-md ol {
+  margin: 0.7em 0 0;
+}
+
+.cl-md > :first-child {
+  margin-top: 0;
+}
+
+.cl-md ul,
+.cl-md ol {
+  padding-left: 1.3em;
+}
+
+.cl-md ul {
+  list-style: disc;
+}
+
+.cl-md ol {
+  list-style: decimal;
+}
+
+.cl-md li + li {
+  margin-top: 0.3em;
+}
+
+.cl-md strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cl-md code {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--bg-code);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+.cl-md a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-border);
+  text-underline-offset: 3px;
+}
+
+.cl-md a:hover {
+  text-decoration-color: var(--accent);
+}
+
+.cl-summary {
+  margin: 16px 0 6px;
+  font-size: 1rem;
+  color: var(--text);
 }
 
 /* Narrow screens: the list of days goes, and the tag sits over the change. */
