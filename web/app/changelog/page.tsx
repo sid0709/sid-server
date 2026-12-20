@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import ExpandAll from "../../components/changelog/ExpandAll";
+import ChangelogMarkdown from "../../components/changelog/Markdown";
 import LegalHeader from "../../components/legal/LegalHeader";
 import Footer from "../../components/sections/Footer";
-import { changes } from "../../lib/changelog-data";
-import { KIND_LABEL, countKinds, groupByDay, latestVersion } from "../../lib/changelog";
+import { KIND_LABEL, changeCount, countKinds, formatDate, releases } from "../../lib/changelog";
 
 const title = "Changelog";
-const description = "Everything that changed in Sid, release by release: what is new, what was fixed and what got faster.";
+const description = "Every release of Sid, newest first: what is new, what got better and what was fixed.";
 
 export const metadata: Metadata = {
   title: `${title} — Sid`,
@@ -19,16 +19,18 @@ export const metadata: Metadata = {
 const FILTERS = [
   ["all", "All"],
   ["new", "New"],
+  ["improved", "Improved"],
   ["fix", "Fixes"],
-  ["faster", "Faster"],
 ] as const;
 
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
 export default function Page() {
-  const days = groupByDay();
+  const newest = releases[0];
+  const first = releases[releases.length - 1];
   const counts = countKinds();
-  const latest = latestVersion();
-  const first = days[days.length - 1];
-  const newest = days[0];
+  const total = changeCount();
+  const anyNote = releases.some((release) => release.changes.some((change) => change.body));
 
   return (
     <>
@@ -41,96 +43,118 @@ export default function Page() {
           <div className="legal-head">
             <p className="eyebrow">Changelog</p>
             <h1>What changed in Sid</h1>
-            <p className="section-lead">
-              Every release since the first, newest first: what is new, what was fixed, what got faster. Sid{" "}
-              <strong>{latest}</strong> is the newest of them; the same list is in the app under Settings &gt; About.
-            </p>
-            <ul className="cl-stats" aria-label="The changelog in numbers">
-              <li>
-                <strong>{changes.length}</strong> changes
-              </li>
-              <li>
-                <strong>{counts.new}</strong> new
-              </li>
-              <li>
-                <strong>{counts.fix}</strong> fixes
-              </li>
-              <li>
-                <strong>{counts.faster}</strong> faster
-              </li>
-              <li>
-                since <time dateTime={first.date}>{first.label}</time>
-              </li>
-            </ul>
-          </div>
-
-          <div className="cl-controls" role="radiogroup" aria-label="Show">
-            {FILTERS.map(([id, label]) => (
-              <span key={id} className="cl-filter">
-                <input type="radio" name="cl-kind" id={`cl-${id}`} defaultChecked={id === "all"} />
-                <label htmlFor={`cl-${id}`}>
-                  {label}
-                  <small>{id === "all" ? changes.length : counts[id]}</small>
-                </label>
-              </span>
-            ))}
-            <ExpandAll />
-          </div>
-
-          <div className="cl-layout">
-            <nav className="legal-toc cl-toc" aria-label="Days">
-              <p>Jump to</p>
-              <ol>
-                {days.map((day) => (
-                  <li key={day.date} data-kinds={[...new Set(day.changes.map((change) => change.kind))].join(" ")}>
-                    <a href={`#d${day.date}`}>{day.label}</a>
+            {newest ? (
+              <>
+                <p className="section-lead">
+                  Every release, newest first: what is new, what got better, what was fixed. Sid{" "}
+                  <strong>{newest.version}</strong> is the newest, from{" "}
+                  <time dateTime={newest.date}>{formatDate(newest.date)}</time>.
+                </p>
+                <ul className="cl-stats" aria-label="The changelog in numbers">
+                  <li>
+                    <strong>{releases.length}</strong> {releases.length === 1 ? "release" : "releases"}
                   </li>
-                ))}
-              </ol>
-            </nav>
+                  <li>
+                    <strong>{total}</strong> {total === 1 ? "change" : "changes"}
+                  </li>
+                  <li>
+                    <strong>{counts.new}</strong> new
+                  </li>
+                  <li>
+                    <strong>{counts.improved}</strong> improved
+                  </li>
+                  <li>
+                    <strong>{counts.fix}</strong> {counts.fix === 1 ? "fix" : "fixes"}
+                  </li>
+                  <li>
+                    since <time dateTime={first.date}>{formatDate(first.date)}</time>
+                  </li>
+                </ul>
+              </>
+            ) : (
+              <p className="section-lead">
+                The release notes begin with the next release of Sid. From then on every release is listed here: what is
+                new, what got better and what was fixed.
+              </p>
+            )}
+          </div>
 
-            <div className="cl-days">
-              {days.map((day) => (
-                <section key={day.date} id={`d${day.date}`} className="cl-day" aria-labelledby={`h${day.date}`}>
-                  <header>
-                    <h2 id={`h${day.date}`}>
-                      <time dateTime={day.date}>{day.label}</time>
-                    </h2>
-                    <p>
-                      {day.range ? <span className="cl-range">{day.range}</span> : null}
-                      <span>{day.changes.length} changes</span>
-                      {day === newest ? <span className="cl-latest">Latest</span> : null}
-                    </p>
-                  </header>
-                  <ul>
-                    {day.changes.map((change, index) => (
-                      <li key={`${day.date}-${index}`} className="cl-item" data-kind={change.kind}>
-                        <span className={`cl-tag cl-tag-${change.kind}`}>{KIND_LABEL[change.kind]}</span>
-                        <div className="cl-main">
-                          {change.note ? (
-                            <details>
-                              <summary>
-                                {change.area ? <b className="cl-area">{change.area}</b> : null}
-                                <span className="cl-title">{change.title}</span>
-                                {change.version ? <code className="cl-ver">{change.version}</code> : null}
-                              </summary>
-                              <p>{change.note}</p>
-                            </details>
-                          ) : (
-                            <p className="cl-flat">
-                              {change.area ? <b className="cl-area">{change.area}</b> : null}
-                              <span className="cl-title">{change.title}</span>
-                              {change.version ? <code className="cl-ver">{change.version}</code> : null}
-                            </p>
-                          )}
-                        </div>
+          {newest ? (
+            <>
+              <div className="cl-controls" role="radiogroup" aria-label="Show">
+                {FILTERS.map(([id, label]) => (
+                  <span key={id} className="cl-filter">
+                    <input type="radio" name="cl-kind" id={`cl-${id}`} defaultChecked={id === "all"} />
+                    <label htmlFor={`cl-${id}`}>
+                      {label}
+                      <small>{id === "all" ? total : counts[id]}</small>
+                    </label>
+                  </span>
+                ))}
+                {anyNote ? <ExpandAll /> : null}
+              </div>
+
+              <div className="cl-layout">
+                <nav className="legal-toc cl-toc" aria-label="Releases">
+                  <p>Jump to</p>
+                  <ol>
+                    {releases.map((release) => (
+                      <li
+                        key={release.version}
+                        data-kinds={[...new Set(release.changes.map((change) => change.kind))].join(" ")}
+                      >
+                        <a href={`#v${release.version}`}>Sid {release.version}</a>
                       </li>
                     ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          </div>
+                  </ol>
+                </nav>
+
+                <div className="cl-releases">
+                  {releases.map((release) => (
+                    <section
+                      key={release.version}
+                      id={`v${release.version}`}
+                      className="cl-release"
+                      aria-labelledby={`h${release.version}`}
+                    >
+                      <header>
+                        <h2 id={`h${release.version}`}>Sid {release.version}</h2>
+                        <p>
+                          <time dateTime={release.date}>{formatDate(release.date)}</time>
+                          <span>{plural(release.changes.length, "change", "changes")}</span>
+                          {release === newest ? <span className="cl-latest">Latest</span> : null}
+                        </p>
+                      </header>
+                      {release.summary ? <ChangelogMarkdown text={release.summary} className="cl-summary" /> : null}
+                      <ul>
+                        {release.changes.map((change, index) => (
+                          <li key={`${release.version}-${index}`} className="cl-item" data-kind={change.kind}>
+                            <span className={`cl-tag cl-tag-${change.kind}`}>{KIND_LABEL[change.kind]}</span>
+                            <div className="cl-main">
+                              {change.body ? (
+                                <details>
+                                  <summary>
+                                    {change.area ? <b className="cl-area">{change.area}</b> : null}
+                                    <span className="cl-title">{change.title}</span>
+                                  </summary>
+                                  <ChangelogMarkdown text={change.body} />
+                                </details>
+                              ) : (
+                                <p className="cl-flat">
+                                  {change.area ? <b className="cl-area">{change.area}</b> : null}
+                                  <span className="cl-title">{change.title}</span>
+                                </p>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : null}
         </div>
       </main>
       <Footer />
