@@ -1,7 +1,56 @@
 #!/bin/bash
 # Runs as root through sudo (the only command `sid-deploy` may run). Installs the uploaded binary, restarts the
-# service and rolls back when it does not come up healthy.
+# service and rolls back when it does not come up healthy. With `crash`, the same for the crash-report service.
 set -euo pipefail
+
+# A random value of letters and digits, `$1` long: the ingest key and the admin token are made of these.
+random_word() {
+    head -c 96 /dev/urandom | base64 | tr -d '/+=\n' | head -c "$1"
+}
+
+# sid-crash (docs/crash.md): its unit and user come from bootstrap.sh. Its settings are made here the first time: one
+# public ingest key for the Mac build (it ships inside the app, so it is no secret, but it is not published either) and
+# the admin token. Neither is printed: an administrator reads them in the file.
+install_crash() {
+    local src=/home/sid-deploy/incoming/sid-crash bin=/usr/local/bin/sid-crash env_file=/etc/sid-crash.env
+    [ -f "$src" ] || { echo "no uploaded crash-report binary" >&2; exit 1; }
+    [ "$(head -c 4 "$src" | od -An -c | tr -d ' ')" = '177ELF' ] || { echo "not an ELF binary" >&2; exit 1; }
+    id sid-crash >/dev/null 2>&1 || { echo "no user sid-crash: run bootstrap.sh first" >&2; exit 1; }
+    install -o root -g root -m 0755 "$src" "$bin.new"
+    rm -f "$src"
+    if [ ! -f "$env_file" ]; then
+        umask 077
+        {
+            echo "SID_CRASH_INGEST_KEYS=macos:$(random_word 32)"
+            echo "SID_CRASH_ADMIN_TOKEN=$(random_word 40)"
+        } > "$env_file"
+        chown root:root "$env_file"
+        chmod 600 "$env_file"
+    fi
+    [ -f "$bin" ] && cp -p "$bin" "$bin.prev"
+    mv -f "$bin.new" "$bin"
+    systemctl restart sid-crash
+    for _ in $(seq 1 30); do
+        if curl -fsS --max-time 2 http://127.0.0.1:8082/healthz >/dev/null 2>&1; then
+            echo "sid-crash is healthy"
+            exit 0
+        fi
+        sleep 1
+    done
+    echo "sid-crash did not come up; rolling back" >&2
+    journalctl -u sid-crash -n 20 --no-pager >&2 || true
+    if [ -f "$bin.prev" ]; then
+        mv -f "$bin.prev" "$bin"
+        systemctl restart sid-crash || true
+    fi
+    exit 1
+}
+
+case "${1:-}" in
+    "") ;;
+    crash) install_crash ;;
+    *) echo "sid-deploy-install: unknown argument" >&2; exit 2 ;;
+esac
 
 src=/home/sid-deploy/incoming/sid-server
 bin=/usr/local/bin/sid-server

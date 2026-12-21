@@ -16,8 +16,9 @@ site=helpmesid.com
 web_root=/var/www/$site
 authorized_keys=/home/sid-deploy/.ssh/authorized_keys
 
-# The service runs as `sid`: no login, no home.
+# The service runs as `sid`: no login, no home. The crash-report service runs as `sid-crash`, apart from the accounts.
 id sid >/dev/null 2>&1 || useradd --system --user-group --no-create-home --shell /usr/sbin/nologin sid
+id sid-crash >/dev/null 2>&1 || useradd --system --user-group --no-create-home --shell /usr/sbin/nologin sid-crash
 
 # The deploy key logs in as `sid-deploy` and can only upload a binary or the built page (forced command). The binary is
 # installed by root (sudoers); the page needs no root: sid-deploy owns the web root.
@@ -46,8 +47,9 @@ mv -f /etc/sudoers.d/sid-deploy.tmp /etc/sudoers.d/sid-deploy
 
 # systemd unit (the binary arrives with the first deploy, so only enable it here).
 install -o root -g root -m 0644 "$here/../core/sid-server.service" /etc/systemd/system/sid-server.service
+install -o root -g root -m 0644 "$here/sid-crash.service" /etc/systemd/system/sid-crash.service
 systemctl daemon-reload
-systemctl enable sid-server
+systemctl enable sid-server sid-crash
 
 # nginx: only this site's two files are touched. The routes live in one snippet that is always refreshed. The site file
 # is created only when it is missing (certbot has edited it since); an older one that proxied every path to the

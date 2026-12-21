@@ -3,6 +3,7 @@
 # run, which sshd hands over in SSH_ORIGINAL_COMMAND. Only these are accepted:
 #
 #   (nothing) or "binary"   stdin is a new sid-server binary: it goes to the root installer, sid-deploy-install
+#   "crash"                 stdin is a new sid-crash binary (crash reports): the same installer, `crash`
 #   "site"                  stdin is a tar.gz of the built landing page (web/out): it becomes the live page
 #
 # The key can do nothing else: no shell, no other command, no forwarding (it is `restrict`ed in authorized_keys).
@@ -24,6 +25,14 @@ receive_binary() {
     cat > "$incoming/sid-server.part"
     mv -f "$incoming/sid-server.part" "$incoming/sid-server"
     exec sudo -n /usr/local/sbin/sid-deploy-install
+}
+
+receive_crash() {
+    local incoming=/home/sid-deploy/incoming
+    umask 077
+    cat > "$incoming/sid-crash.part"
+    mv -f "$incoming/sid-crash.part" "$incoming/sid-crash"
+    exec sudo -n /usr/local/sbin/sid-deploy-install crash
 }
 
 # The page lives in releases/<UTC time>/ and `current` is a symlink to the live release. Publishing is one rename of
@@ -61,6 +70,7 @@ receive_site() {
 
 case "${SSH_ORIGINAL_COMMAND:-}" in
     "" | binary) receive_binary ;;
+    crash) receive_crash ;;
     site) receive_site ;;
     *) echo "sid-deploy-receive: unknown command" >&2; exit 2 ;;
 esac
