@@ -20,7 +20,7 @@ Two goals set the design: the server learns nothing about the content of anythin
 |---|---|
 | The email address of each account | The password, `master`, `wrap_key`, the account key, the recovery key |
 | Device names (as the person typed them) and platforms, each device's public key, when it was last seen | Anything inside a record: not a URL, a title, a user name, a password, a setting's value |
-| Which collections exist, how many records each holds, their sizes (padded to a multiple of 64 bytes, so a short and a slightly longer record look alike), when each record was written and by which device, and that a record was deleted | Which record is which (ids are random, or a keyed hash of the natural key: equal ids over time mean "the same item changed", not what the item is) |
+| Which collections exist, how many records each holds, their sizes (padded to a multiple of 64 bytes, so a short and a slightly longer record look alike; site icons to 4 KB, so that a size does not tell which site's icon it is), when each record was written and by which device, and that a record was deleted | Which record is which (ids are random, or a keyed hash of the natural key: equal ids over time mean "the same item changed", not what the item is) |
 | When a device syncs, sends a tab or signs in; the network address of each request while it is handled | Where a sent tab leads or what it is called |
 | Account storage use, the 90-day tombstone horizon, pending send-tab messages (as ciphertext) | Whether a deletion is of a bookmark or of a password: it sees the collection, though |
 

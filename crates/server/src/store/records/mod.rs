@@ -16,7 +16,7 @@ pub use pull::{PullPage, StoredRecord, all, pull};
 pub use push::{Incoming, Outcome, Pushed, push};
 
 /// The collections the server accepts (protocol 7.1).
-pub const COLLECTIONS: [&str; 10] = [
+pub const COLLECTIONS: [&str; 11] = [
     "bookmarks",
     "history",
     "passwords",
@@ -27,6 +27,7 @@ pub const COLLECTIONS: [&str; 10] = [
     "reading_list",
     "collections",
     "annotations",
+    "site_icons",
 ];
 
 pub fn is_collection(name: &str) -> bool {
