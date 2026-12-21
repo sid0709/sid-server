@@ -1,0 +1,473 @@
+/*
+  Skyhop in the agent show, continued (components/preview/show/pages/Stays.tsx and Trip.tsx): a stay or a thing to
+  do, the trip plan, and the booking page handed back to the person.
+*/
+
+/* A stay or a thing to do. */
+
+.st-body {
+  padding: 14px 24px;
+}
+
+.st-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0e7c86;
+}
+
+.st-titlerow {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin: 8px 0 14px;
+}
+
+.st-titlerow > div {
+  flex: 1;
+}
+
+.st-titlerow small {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #6b7686;
+  letter-spacing: 0.05em;
+}
+
+.st-titlerow h3 {
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+
+.st-meta {
+  font-size: 13px;
+  color: #3b4656;
+}
+
+.st-meta em {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #1e8e5a;
+  color: #ffffff;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.st-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px #d5dde5;
+}
+
+.st-save[data-on] {
+  color: #d0342c;
+  box-shadow: inset 0 0 0 1.5px #d0342c;
+}
+
+.st-save[data-on] svg {
+  fill: currentColor;
+}
+
+.st-shots {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 250px;
+  gap: 8px;
+}
+
+.st-shots[data-one] {
+  grid-template-columns: 1fr;
+}
+
+.st-shots img {
+  width: 100%;
+  height: 250px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.st-cols {
+  display: flex;
+  gap: 22px;
+  margin-top: 18px;
+}
+
+.st-about {
+  flex: 1;
+}
+
+.st-about p {
+  font-size: 14px;
+  line-height: 21px;
+  color: #2b3545;
+}
+
+.st-feature {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: #6b7686;
+}
+
+.st-feature b {
+  display: block;
+  font-size: 14px;
+  color: #101a2b;
+}
+
+.st-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 290px;
+  padding: 16px;
+  border-radius: 16px;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 1px #e2e8ee, 0 8px 24px rgba(16, 26, 43, 0.08);
+}
+
+.st-price {
+  font-size: 22px;
+}
+
+.st-price small {
+  font-size: 13px;
+  font-weight: 400;
+  color: #6b7686;
+}
+
+.st-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border: 1px solid #c9d2dc;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.st-fields span {
+  padding: 7px 10px;
+}
+
+.st-fields span:first-child {
+  border-right: 1px solid #c9d2dc;
+}
+
+.st-fields small {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.st-guests {
+  grid-column: 1 / 3;
+  border-top: 1px solid #c9d2dc;
+}
+
+.st-reserve {
+  padding: 11px;
+  border-radius: 12px;
+  background: #0e7c86;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.st-free {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: #1e8e5a;
+  transition: background 0.3s;
+}
+
+.st-free[data-on] {
+  background: #ddf3e7;
+  font-weight: 600;
+}
+
+.st-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+/* The trip plan. */
+
+.tp-body {
+  padding: 18px 26px;
+}
+
+.tp-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #0e7c86;
+  letter-spacing: 0.06em;
+}
+
+.tp-body h3 {
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 32px;
+}
+
+.tp-meta {
+  font-size: 13px;
+  color: #6b7686;
+}
+
+.tp-days {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.tp-day {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: #6b7686;
+  box-shadow: 0 0 0 1px #e6ebf0;
+  transition: box-shadow 0.3s, background 0.3s;
+}
+
+.tp-day[data-on] {
+  background: #eef8f8;
+  box-shadow: 0 0 0 2px #0e7c86;
+}
+
+.tp-date {
+  display: flex;
+  flex-direction: column;
+  width: 90px;
+}
+
+.tp-date b {
+  font-size: 13px;
+  color: #101a2b;
+}
+
+.tp-day img {
+  width: 46px;
+  height: 46px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.tp-day > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.tp-day > div b {
+  display: block;
+  overflow: hidden;
+  font-size: 13.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #101a2b;
+}
+
+.tp-cost {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 190px;
+}
+
+.tp-cost b {
+  font-size: 14px;
+  color: #101a2b;
+}
+
+.tp-cost em {
+  font-style: normal;
+  color: #1e8e5a;
+  text-align: right;
+}
+
+.tp-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #0b2a3f;
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.tp-total b {
+  font-size: 20px;
+}
+
+/* The booking page. */
+
+.ck-body {
+  padding: 18px 26px;
+}
+
+.ck-secure {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e8e5a;
+}
+
+.ck-body h3 {
+  margin: 4px 0 14px;
+  font-size: 30px;
+  font-weight: 750;
+}
+
+.ck-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #f1f5f8;
+  font-size: 13px;
+  color: #3b4656;
+  transition: background 0.3s;
+}
+
+.ck-banner[data-on] {
+  background: #ddf3e7;
+}
+
+.ck-banner b {
+  display: block;
+  font-size: 17px;
+  color: #101a2b;
+}
+
+.ck-badge {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0e7c86;
+}
+
+.ck-banner[data-on] .ck-badge {
+  background: #1e8e5a;
+  color: #ffffff;
+}
+
+.ck-cols {
+  display: flex;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.ck-parts,
+.ck-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px #e2e8ee;
+}
+
+.ck-parts {
+  flex: 1;
+}
+
+.ck-part {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #6b7686;
+}
+
+.ck-part img {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.ck-part b {
+  display: block;
+  font-size: 14px;
+  color: #101a2b;
+}
+
+.ck-sum {
+  width: 300px;
+  box-sizing: border-box;
+  font-size: 13.5px;
+}
+
+.ck-sum > b {
+  font-size: 17px;
+}
+
+.ck-sum > span:not(.ck-book) {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e6ebf0;
+}
+
+.ck-sum em {
+  font-style: normal;
+}
+
+.ck-total {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ck-book {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #0e7c86;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background 0.3s;
+}
+
+.ck-book[data-on] {
+  background: #ddf3e7;
+  color: #1e8e5a;
+}
+
+.ck-sum small {
+  font-size: 12px;
+  text-align: center;
+  color: #1e8e5a;
+}
