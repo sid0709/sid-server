@@ -1,0 +1,43 @@
+# The crash-report service on the VPS (docs/crash.md, docs/deploy-vps.md). bootstrap.sh installs this unit; the binary
+# arrives with a deploy (`ssh … crash`), and sid-deploy-install writes /etc/sid-crash.env (mode 0600) the first time.
+# Only the upload is public, through nginx's /crash/submit; /admin answers on the loopback alone (an SSH tunnel).
+
+[Unit]
+Description=Sid crash reports
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=sid-crash
+Group=sid-crash
+EnvironmentFile=/etc/sid-crash.env
+Environment=SID_CRASH_BIND=127.0.0.1:8082
+Environment=SID_CRASH_DATA_DIR=/var/lib/sid-crash
+# nginx is the one proxy in front and sets X-Forwarded-For to the peer's address.
+Environment=SID_CRASH_TRUST_PROXY_HOPS=1
+Environment=SID_LOG_FORMAT=json
+ExecStart=/usr/local/bin/sid-crash
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+# The dumps can hold memory of people's pages: the data directory is the service's alone.
+StateDirectory=sid-crash
+StateDirectoryMode=0700
+UMask=0077
+# Nothing here needs more than its own files and the network.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

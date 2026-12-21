@@ -41,13 +41,15 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo build --release --locked -p sid-server
+      - run: cargo build --release --locked -p sid-server -p sid-crash
       # The release binary itself, not a debug build of the same code, is what gets started and then shipped.
       - run: .github/scripts/smoke-test.sh target/release/sid-server
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sid-server-${{ github.sha }}
-          path: target/release/sid-server
+          path: |
+            target/release/sid-server
+            target/release/sid-crash
           if-no-files-found: error
           retention-days: 14
 
@@ -79,6 +81,17 @@ jobs:
           # restarts the service, waits for /healthz and puts the previous binary back if it does not come up.
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             "$VPS_USER@$VPS_HOST" binary < bin/sid-server
+
+      # The crash-report service (docs/crash.md) goes the same way once the VPS has its user and unit (bootstrap.sh)
+      # and the repository variable SID_CRASH_DEPLOY is `on` (docs/deploy-vps.md, "Crash reports").
+      - name: Upload and install the crash-report service
+        if: vars.SID_CRASH_DEPLOY == 'on'
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$VPS_USER@$VPS_HOST" crash < bin/sid-crash
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ vars.VPS_USER }}
 
       - name: Check the public address
         run: |

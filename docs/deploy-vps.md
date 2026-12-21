@@ -129,3 +129,44 @@ A failed binary deploy rolls back to the previous binary by itself (`sid-deploy-
 ## Backups
 
 Nothing is scheduled yet. The database is the only state (docs/deploy.md section 8 says what a backup holds and how to restore). `deploy/core/backup.sh` is written for the Docker setup; on this machine the consistent copy is made by `sid-server backup <file>`, run as user `sid` with the service's environment, because the database path (`SID_DATABASE_URL`) and the token seed come from the unit and from `/etc/sid-server.env`.
+
+## Crash reports
+
+`sid-crash` (docs/crash.md) receives the crash reports a person agreed to send from Sid. Its pieces are ready in this
+repository and go live in three steps, each one an administrator's choice; until then nothing of it runs and Sid's
+uploads stay off (a Mac build has no ingest address until it is built with one).
+
+| What | Where |
+|---|---|
+| Service binary | `/usr/local/bin/sid-crash` (previous one: `sid-crash.prev`) |
+| systemd unit | `/etc/systemd/system/sid-crash.service` (from `deploy/vps/sid-crash.service`), user `sid-crash` |
+| Settings | `/etc/sid-crash.env`, mode 0600, root only: the Mac build's public ingest key (`SID_CRASH_INGEST_KEYS=macos:…`) and the admin token, made on the VPS by the first crash deploy |
+| Data | `/var/lib/sid-crash` (mode 0700): `crash.db` and the dumps, kept 90 days |
+| Public route | `POST https://helpmesid.com/crash/submit` only (nginx, `deploy/vps/nginx-browser-routes.conf`); `/admin` answers on the loopback alone |
+
+1. **The VPS.** Copy `deploy/vps` and `deploy/core` to the VPS and run `sudo bash bootstrap.sh` again: it adds the user
+   `sid-crash`, the unit, the new `crash` command of the deploy key and the `/crash/submit` route, and reloads nginx
+   only if the whole configuration tests clean. Until the service runs, an upload there gets 502 and Sid tries later.
+2. **The deploy.** Set the repository variable `SID_CRASH_DEPLOY` to `on` (Settings → Secrets and variables →
+   Actions → Variables) and run the Deploy workflow (Actions → Deploy → Run workflow on `main`). It builds `sid-crash`
+   with `sid-server` and uploads it with `ssh … crash`; `sid-deploy-install crash` installs it, writes
+   `/etc/sid-crash.env` the first time and checks `/healthz` for 30 seconds, putting the previous binary back if it
+   does not come up. Later pushes to `main` deploy it the same way while the variable says `on`.
+3. **The Mac build.** Read the key: `sudo grep SID_CRASH_INGEST_KEYS /etc/sid-crash.env` (the part after `macos:`). The
+   Mac that builds releases sets `SID_CRASH_URL=https://helpmesid.com/crash/submit` and `SID_CRASH_KEY=<that key>` in
+   the environment of `packaging/release-mac.sh` (sid's docs/release.md). Builds made from then on ask the person after
+   a crash, as Settings → Privacy says; builds made before stay without uploads.
+
+Checks and the reports:
+
+```sh
+sudo systemctl status sid-crash
+sudo journalctl -u sid-crash -f            # events and counts; never an address or a dump
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://helpmesid.com/crash/submit     # 401: it answers, no key sent
+# The admin page, through a tunnel from your own computer (the token is SID_CRASH_ADMIN_TOKEN in the file):
+ssh -L 8082:127.0.0.1:8082 <you>@<VPS address>
+#   then open http://127.0.0.1:8082/admin with "Authorization: Bearer <token>" (docs/crash.md, "The admin")
+```
+
+A dump can hold memory of the pages a person had open, private windows included (docs/crash.md): it is personal data
+on this machine, readable only through the admin token, and deleted after 90 days.
