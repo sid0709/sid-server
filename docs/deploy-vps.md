@@ -162,7 +162,9 @@ Checks and the reports:
 ```sh
 sudo systemctl status sid-crash
 sudo journalctl -u sid-crash -f            # events and counts; never an address or a dump
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://helpmesid.com/crash/submit     # 401: it answers, no key sent
+# 401: it answers, and refuses a key it does not know. A POST with no key and no form gets 415 instead, and each
+# address has 10 tries an hour (then 429), so check sparingly.
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'X-Sid-Key: not-a-real-key-0000' https://helpmesid.com/crash/submit
 # The admin page, through a tunnel from your own computer (the token is SID_CRASH_ADMIN_TOKEN in the file):
 ssh -L 8082:127.0.0.1:8082 <you>@<VPS address>
 #   then open http://127.0.0.1:8082/admin with "Authorization: Bearer <token>" (docs/crash.md, "The admin")
