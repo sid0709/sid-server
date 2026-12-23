@@ -14,7 +14,7 @@ async fn health_and_info_need_no_login() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(info["api"], 1);
     assert_eq!(info["kdf"]["m"], 65536);
-    assert_eq!(info["collections"].as_array().unwrap().len(), 10);
+    assert_eq!(info["collections"].as_array().unwrap().len(), 11);
     let (status, body) = h.json("GET", "/v1/nothing", None, None).await;
     assert_eq!(
         (status, body["error"]["code"].as_str()),

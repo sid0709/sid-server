@@ -208,7 +208,7 @@ Names are at most 64 characters and are shown to the person's own other devices 
 
 ### 7.1 Collections
 
-`bookmarks`, `history`, `passwords`, `autofill` (addresses only, never cards), `settings` (a safe subset of preferences, one record per setting), `tabs` (open tabs of one device, replaced as a whole), `extensions` (ids and on/off only), `reading_list`, `collections` and `annotations` (the last two are reserved for features that come later). The server accepts exactly these names (`404 unknown_collection` otherwise).
+`bookmarks`, `history`, `passwords`, `autofill` (addresses only, never cards), `settings` (a safe subset of preferences, one record per setting), `tabs` (open tabs of one device, replaced as a whole), `extensions` (ids and on/off only), `reading_list`, `collections` and `annotations` (these two are reserved for features that come later) and `site_icons` (the icons of bookmarked sites, one record per page or site, padded by the client to 4 KB blocks; a collection of their own, so that a client from before them never rewrites or removes one). The server accepts exactly these names (`404 unknown_collection` otherwise).
 
 ### 7.2 Record envelope
 

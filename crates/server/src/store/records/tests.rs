@@ -377,5 +377,6 @@ async fn the_collections_are_a_closed_list() {
     assert!(is_collection("reading_list"));
     assert!(!is_collection("cards"));
     assert!(!is_collection("../etc"));
-    assert_eq!(COLLECTIONS.len(), 10);
+    assert!(is_collection("site_icons"));
+    assert_eq!(COLLECTIONS.len(), 11);
 }
