@@ -8,8 +8,9 @@
 #                                                             leave out the VPS); nothing changes
 #
 # mac-releases/<version>/ (git-ignored) holds what release-mac.sh copied: changelog.json, the published form with each
-# release's date, and for a release SID-macos-arm64.dmg, SID-macos-arm64.zip, SHA256SUMS and SHA256SUMS.sig. A step
-# that an earlier run finished is skipped, so after a failure run it again. The steps:
+# release's date, and for a release SID-macos-arm64.dmg, SID-macos-arm64.zip, SHA256SUMS and SHA256SUMS.sig, plus the
+# SID-windows-* files when the release has them (release-mac.sh --windows; SHA256SUMS lists them). A step that an
+# earlier run finished is skipped, so after a failure run it again. The steps:
 #   1. Checks: on main, no changed or new files, not behind origin/main and ahead of it only by release commits of
 #      web/content/changelog.json; the VPS takes the upload (upload-release.sh --check); the files are there and match
 #      SHA256SUMS; the changelog is well formed and its newest release is <version> (check_changelog.py).
@@ -78,6 +79,15 @@ if [[ $changelog == 0 ]]; then
   done
   (cd "$stage" && shasum -a 256 -c SHA256SUMS >/dev/null) || die "the files in mac-releases/$version do not match their SHA256SUMS"
   say "the release files match their SHA256SUMS"
+  # Windows files, when the release has them, are covered above: what is listed is there. One that is there and not
+  # listed would be left behind.
+  for path in "$stage"/SID-windows-*; do
+    [[ -e $path ]] || continue
+    name=${path##*/}
+    awk -v n="$name" '$2==n || $2=="*" n {found=1} END {exit !found}' "$stage/SHA256SUMS" \
+      || die "mac-releases/$version/$name has no line in SHA256SUMS: sid's packaging/release-mac.sh --windows adds it"
+    say "with $name"
+  done
 fi
 python3 "$root/deploy/release/check_changelog.py" "$stage/changelog.json" --newest "$version" 2>&1 | indent \
   || die "this changelog cannot go on the website (above)"

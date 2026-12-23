@@ -14,6 +14,9 @@
 # they must find every file it points at. The host comes from .env (VPS_IP) and is never printed; the login
 # is the administrator's key (SID_VPS_USER, default acorn). SID_UNNOTARIZED=1 marks the release as not
 # notarized in latest.json.
+#
+# A release may carry Windows files too (sid's packaging/release-mac.sh --windows): those SHA256SUMS lists go up with
+# the Mac's, and the Windows app updates from them. latest.json still describes the Mac disk image.
 set -euo pipefail
 
 check=0
@@ -32,6 +35,7 @@ host=$(awk -F' *= *' '$1=="VPS_IP"{gsub(/["'\'' \r]/,"",$2); print $2}' "$env_fi
 login="${SID_VPS_USER:-acorn}@$host"
 remote=/var/www/helpmesid.com/downloads
 files=(SID-macos-arm64.zip SID-macos-arm64.dmg)
+windows_files=(SID-windows-x86_64.zip SID-windows-x86_64.msi SID-windows-arm64.zip SID-windows-arm64.msi)
 
 socket=$(mktemp -u /tmp/sidup.XXXXXX)
 opts=(-i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o ControlMaster=auto
@@ -45,6 +49,17 @@ if [[ $check == 1 ]]; then
     || { echo "cannot log in to the VPS as ${SID_VPS_USER:-acorn} with ~/.ssh/id_ed25519, or $remote does not take files" >&2; exit 1; }
   echo "the VPS takes uploads into $remote"
   exit 0
+fi
+
+# The Windows files of this release, when it has them: what the signed list names.
+if [[ -f $dist/SHA256SUMS ]]; then
+  for name in "${windows_files[@]}"; do
+    if awk -v n="$name" '$2==n || $2=="*" n {found=1} END {exit !found}' "$dist/SHA256SUMS"; then
+      files+=("$name")
+    elif [[ -f $dist/$name ]]; then
+      echo "$dist/$name has no line in SHA256SUMS, so no Sid could check it; nothing was uploaded" >&2; exit 2
+    fi
+  done
 fi
 
 for name in "${files[@]}" SHA256SUMS SHA256SUMS.sig; do
