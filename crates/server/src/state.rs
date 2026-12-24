@@ -10,6 +10,7 @@ use crate::{
     db::Db,
     error::{ApiError, ApiResult},
     hub::Hub,
+    key_copy::KeyCopies,
     limits::{Lockouts, RateLimiter},
     mail::Mailer,
     oidc::Providers,
@@ -30,6 +31,8 @@ pub struct Inner {
     pub push: Arc<dyn PushProvider>,
     /// The identity providers that are on, their keys, nonces and sign-up tickets.
     pub providers: Providers,
+    /// Seals the key copies of accounts without end-to-end encryption; none when they are off.
+    pub key_copies: Option<KeyCopies>,
     /// Caps how many password hashes run at once (each takes 19 MiB).
     pub hashing: Semaphore,
     /// What an unknown email is checked against, so that the time taken does not tell.

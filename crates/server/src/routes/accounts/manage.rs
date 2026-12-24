@@ -26,7 +26,7 @@ use crate::{
     state::AppState,
     store::{
         accounts::{self, AccountRow, Password, Recovery},
-        deletions, devices, identities, inbox, provider_tokens, records,
+        deletions, devices, identities, inbox, key_copies, provider_tokens, records,
     },
     util::encode,
     validate::{self, Kdf, WRAPPED_KEY_LEN},
@@ -97,10 +97,14 @@ pub async fn show(State(state): State<AppState>, auth: Auth) -> ApiResult<Json<V
     let id = auth.account_id.clone();
     let default_quota = state.config.quota_bytes;
     let now = state.clock.now();
-    let (account, count, (used, limit), linked, deletion) = state
+    let keeps_copies = state.key_copies.is_some();
+    let (account, count, (used, limit), linked, deletion, copy) = state
         .db
         .run(move |conn| {
             let account = accounts::by_id(conn, &id)?.ok_or_else(ApiError::unauthorized)?;
+            let copy = keeps_copies
+                .then(|| key_copies::get(conn, &id).map(|sealed| sealed.is_some()))
+                .transpose()?;
             let count = devices::count(conn, &id)?;
             let usage = accounts::usage(conn, &id, default_quota)?;
             let deletion = deletions::get(conn, &id, now)?;
@@ -110,6 +114,7 @@ pub async fn show(State(state): State<AppState>, auth: Auth) -> ApiResult<Json<V
                 usage,
                 identities::list(conn, &id)?,
                 deletion,
+                copy,
             ))
         })
         .await?;
@@ -126,6 +131,8 @@ pub async fn show(State(state): State<AppState>, auth: Auth) -> ApiResult<Json<V
         "enrolled": auth.enrolled,
         "identities": linked.iter().map(identity_json).collect::<Vec<_>>(),
         "deletion": deletion.as_ref().map(deletion::deletion_json),
+        // Whether the server keeps a copy of the account key; absent when it keeps none for anyone.
+        "key_copy": copy,
     })))
 }
 

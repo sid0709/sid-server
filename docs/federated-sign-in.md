@@ -136,6 +136,15 @@ Added on 14 December 2026 by the owner's decision ("Continue with Microsoft, com
 - **The Mac** signs in with Microsoft's page in a Sid tab, as with Google (OAuth 2.0 with PKCE and a loopback redirect `http://localhost:{port}/callback`, a public client: no secret), and asks for `openid email profile User.Read`. `User.Read` lets the Mac fetch the person's Microsoft photo from Microsoft Graph once, right after the sign-in, for the profile picture; the access token is dropped then, and the photo never reaches the server except inside the end-to-end encrypted settings sync.
 - **Organizations** whose administrators allow users to consent only to apps of verified publishers ask an administrator to approve Sid first; personal accounts are not affected. Publisher verification (a Microsoft AI Cloud Partner Program account) removes that step.
 
+### 4.12 Key copies: signing in without approval
+
+Decided by the owner on 24 December 2026: signing in should be enough on a new device, as it is in other browsers, with approval from another device as the advanced choice. The server therefore may keep a copy of AK (`protocol.md` 14.9), sealed under a key made from its token seed, which is neither in the database nor in its backups.
+
+- **With a copy** ("End-to-end encryption" off), a device that signs in takes it and syncs. Whoever can sign in can then read the content: the person, but also someone holding their provider account, and the operator of the server, who holds the seed.
+- **Without one** (end-to-end encryption on), everything is as in 4.3 to 4.5: a new device needs a device that holds AK, or the recovery key, and nobody else can read the content.
+- **Who turns it off.** Only the person: by answering "Yes" to sync on the device that just made the account, after it says the server will keep a copy, or with the switch in Settings on a device that holds the key. An account made before this keeps no copy until its owner turns end-to-end encryption off. Nothing uploads a copy on its own.
+- **Turning it on again** drops the copy. The key stays the same: what was synced while the server held a copy was readable by it then. Making a new key and encrypting everything again is the later "Reset encryption" of section 11.
+
 ## 5. Wire changes
 
 All are additions to `/v1` (protocol 2): new endpoints, new fields, one new scope. The full wire is `protocol.md` section 14. In short: `POST /v1/auth/nonce`, `POST /v1/auth/provider` (a session, or a sign-up ticket), `POST /v1/accounts` with `identity: {ticket}`, `POST /v1/account/keys`, the join calls (`/v1/join`, `/v1/join/{id}` with `?wait&after`, `/nonce`, `/reveal`, `/grant`, `/deny`), `POST /v1/recovery/enroll`, `POST /v1/account/reset-keys`, `POST`/`DELETE /v1/account/identities`, and `identity` as an alternative to `auth_key` wherever the person is proved again.
@@ -213,6 +222,8 @@ Taken on 13 December: Google first, Microsoft next; end-to-end encryption stays;
 Taken on 13 December with phase 3, as recommended: the password sign-up stays on the website behind "Use an email and password instead"; a deletion from the website with Google alone waits for an enrolled device's confirmation, or 72 hours without one.
 
 Taken on 14 December: Microsoft for personal and work or school accounts; server and Mac first.
+
+Taken on 24 December: the server may keep a copy of the account key so that a new device signs in without approval (4.12); end-to-end encryption with approval is the advanced setting. Sections 1 and 3 describe accounts with it on.
 
 Open, with the recommendation first:
 

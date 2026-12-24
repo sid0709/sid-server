@@ -130,10 +130,18 @@ pub fn http(
                 None => request.call(),
             }
         }
+        ("DELETE", None) => {
+            let request = agent.delete(&url);
+            match &bearer {
+                Some(bearer) => request.header("Authorization", bearer).call(),
+                None => request.call(),
+            }
+        }
         (method, body) => {
             let text = body.unwrap_or(Value::Null).to_string();
             let request = match method {
                 "POST" => agent.post(&url),
+                "PUT" => agent.put(&url),
                 other => panic!("no {other} here"),
             };
             let request = request.content_type("application/json");

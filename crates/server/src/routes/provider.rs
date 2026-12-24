@@ -19,7 +19,7 @@ use crate::{
     state::AppState,
     store::{
         accounts::{self, AccountRow},
-        identities,
+        identities, key_copies,
     },
     util::{encode, random_id},
 };
@@ -136,7 +136,7 @@ pub async fn sign_in(
     };
     let family = random_id();
     let shared = state.clone();
-    let (account, entered, session, older) = state
+    let (account, entered, session, older, copy) = state
         .db
         .run(move |conn| {
             let tx = conn.transaction()?;
@@ -157,16 +157,22 @@ pub async fn sign_in(
                 &scopes,
                 now,
             )?;
+            let copy = shared.key_copies.is_some() && key_copies::get(&tx, &account.id)?.is_some();
             tx.commit()?;
-            Ok((account, entered, session, older))
+            Ok((account, entered, session, older, copy))
         })
         .await?;
     provider_tokens::revoke_later(&state, older.into_iter().collect());
-    Ok(Json(signed_in(&account, &entered, &session)))
+    Ok(Json(signed_in(&account, &entered, &session, copy)))
 }
 
 /// What a device signed in through a provider learns: whether it holds the key, and which ways to it the account has.
-pub fn signed_in(account: &AccountRow, entered: &Entered, session: &SessionJson) -> Value {
+pub fn signed_in(
+    account: &AccountRow,
+    entered: &Entered,
+    session: &SessionJson,
+    key_copy: bool,
+) -> Value {
     json!({
         "status": "account",
         "account_id": account.id,
@@ -178,6 +184,8 @@ pub fn signed_in(account: &AccountRow, entered: &Entered, session: &SessionJson)
         "password": account.password.is_some(),
         "recovery": account.recovery.is_some(),
         "ak_check": account.ak_check.as_ref().map(encode),
+        // The device may take the kept copy of the account key, and needs no other device.
+        "key_copy": key_copy,
         "session": session,
     })
 }

@@ -374,7 +374,7 @@ The design and its reasons are in `federated-sign-in.md`; this section is the wi
 1. `POST /v1/auth/nonce` (no auth) gives `{"nonce": "b64u(32)", "expires_at"}`. A nonce works once, for five minutes. The client hands it to the provider, which copies it into the ID token.
 2. `POST /v1/auth/provider` (no auth) `{"provider": "google", "id_token", "nonce", "device": {"id", "name", "platform", "public_key"}}`. The server checks the token (RS256 against the provider's published keys, `iss`, `aud` one of Sid's client ids with `azp` when there are several audiences, `exp`, `iat` within ten minutes, the nonce issued here and unused) and spends the nonce. The identity is `SHA-256("sid-identity-v1" || 0 || provider || 0 || issuer || 0 || sub)`; the address is kept only when `email_verified` is true.
    - No account has the identity: `{"status": "none", "signup": "<ticket>", "email", "expires_at"}`. The ticket stands for the verified identity for ten minutes, once, so that sign-up needs no second sign-in at the provider.
-   - An account has it: `{"status": "account", "account_id", "device_id", "email", "enrolled", "new_device", "keys", "password", "recovery", "ak_check", "session"}`. A device the account did not know is entered **without the account key** (`enrolled: false`); its session has the scopes `account` and `join` only (`account` only for platform `web`).
+   - An account has it: `{"status": "account", "account_id", "device_id", "email", "enrolled", "new_device", "keys", "password", "recovery", "ak_check", "key_copy", "session"}`. A device the account did not know is entered **without the account key** (`enrolled: false`); its session has the scopes `account` and `join` only (`account` only for platform `web`).
 3. Accounts are never joined by address: an ID token whose verified address belongs to another account gets `409 email_taken` at sign-up, and the person links the provider from inside that account (14.4).
 
 ### 14.2 Accounts made with a provider
@@ -442,6 +442,18 @@ Apple's server-to-server notifications (`federated-sign-in.md` 4.10), the endpoi
 ### 14.8 Sign in with Microsoft
 
 `"provider": "microsoft"` works as `"google"` does everywhere above (`federated-sign-in.md` 4.11), with ID tokens of the Microsoft identity platform (v2.0) whose audience is one of `SID_OIDC_MICROSOFT_CLIENT_IDS`, signed with a key of `https://login.microsoftonline.com/common/discovery/v2.0/keys`. Sid's app registration is open to every Entra ID tenant and to personal Microsoft accounts, so the issuer is the tenant's own: `tid` must be a GUID and `iss` exactly `https://login.microsoftonline.com/{tid}/v2.0`. The identity is `SHA-256("sid-identity-v1" || 0 || "microsoft" || 0 || iss || 0 || oid)`: the person's object id within the tenant, the same for every client of one registration (`sub` differs between registrations and is not used); a token without a GUID `oid` is refused. The address is kept only for a personal account (`tid` `9188040d-6c67-4c5b-b112-36a304b66dad`) or when `xms_edov` is true (the tenant owns the domain); an organization can write any address into its accounts. No `code`. `GET /v1/info` lists `"microsoft"` among the providers when it is on.
+
+### 14.9 Key copies
+
+An account without end-to-end encryption keeps a copy of AK on the server, so that a new device needs only the sign-in (`federated-sign-in.md` 4.12). Only accounts with an `ak_check` (made with a provider) keep one; a password account opens its key with the password. `GET /v1/info` says `"key_copies": true` when the server offers it (`SID_KEY_COPIES`, on by default), `GET /v1/account` says `"key_copy"` (`true` or `false`; `null` when the server offers none), and the account answer of `/v1/auth/provider` says `"key_copy"`.
+
+| Call | Meaning |
+|---|---|
+| `PUT /v1/account/key-copy` (scope `sync`) | `{"key": b64u(32), "ak_check": b64u(32)}`: keep this copy, in place of one kept. `400` when `ak_check` is not the account's. `204`. |
+| `DELETE /v1/account/key-copy` (scope `sync`) | Drop the copy: `204`, also when there is none. |
+| `POST /v1/account/key-copy/take` (scope `join`, not platform `web`) | `{"key", "ak_check", "email"}`, and the device is enrolled. `404` without a copy; ten an hour per account. The device checks the key against `ak_check` and sets its key proof (6). |
+
+The copy is sealed with ChaCha20-Poly1305 under `HKDF-SHA256(SID_TOKEN_SEED, salt = "sid key copy v1", info = "sealing")`, bound to the account id. Starting over (14.3) drops it, as deleting the account does. A client stores a copy only when the person chooses to turn end-to-end encryption off, never on its own.
 
 ### 14.5 Deletion requests
 

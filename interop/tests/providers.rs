@@ -420,3 +420,92 @@ fn a_server_closed_to_the_public_takes_the_invite_with_a_google_sign_up() {
     let made = signup.create_with_invite(Some(" beta-123 ")).unwrap();
     assert!(made.account.is_signed_in());
 }
+
+#[test]
+fn while_the_server_keeps_a_copy_a_new_device_needs_only_the_sign_in() {
+    let server = google_server();
+    let (mac, _) = make_account(&server, "g-900", "min@gmail.com");
+    // Nothing is kept until the person chooses: until then the account is end-to-end encrypted.
+    assert_eq!(mac.info().unwrap().key_copy, Some(false));
+    assert!(!pending(&server, "Tablet", "g-900", "min@gmail.com").account_has_key_copy());
+
+    mac.store_key_copy().expect("the copy is kept");
+    assert_eq!(mac.info().unwrap().key_copy, Some(true));
+    let mut on_mac = engine(&mac);
+    let now = server.state.clock.now() * 1000;
+    put_bookmark(&mut on_mac, &mac, "from the Mac", now);
+
+    let phone = pending(&server, "Phone", "g-900", "min@gmail.com");
+    assert!(phone.account_has_key_copy());
+    let phone = phone.unlock_with_key_copy().expect("the phone takes the copy");
+    assert_eq!(titles(&mut engine(&phone)), ["from the Mac"]);
+    let devices = mac.devices().unwrap();
+    assert!(
+        devices
+            .iter()
+            .any(|device| device.name == "Phone" && device.verified)
+    );
+
+    // End-to-end encryption on, from any device that holds the key: a new one must be let in.
+    phone.delete_key_copy().expect("the copy goes");
+    assert_eq!(mac.info().unwrap().key_copy, Some(false));
+    let watch = pending(&server, "Watch", "g-900", "min@gmail.com");
+    assert!(!watch.account_has_key_copy());
+    assert_eq!(failure(watch.unlock_with_key_copy()), ErrorKind::Server);
+}
+
+#[test]
+fn only_a_device_with_the_key_keeps_or_removes_a_copy_and_the_website_never_takes_it() {
+    let server = google_server();
+    let (mac, _) = make_account(&server, "g-910", "bae@gmail.com");
+    mac.store_key_copy().unwrap();
+    let sign_in = |platform: &str| {
+        let token = token(&server, "g-910", "bae@gmail.com");
+        let (status, answer) = http(
+            &server,
+            "POST",
+            "/v1/auth/provider",
+            Some(json!({
+                "provider": "google", "id_token": token.id_token, "nonce": token.nonce,
+                "device": wire_device("Elsewhere", platform),
+            })),
+            None,
+        );
+        assert_eq!(status, 200, "{answer}");
+        answer["session"]["access_token"].as_str().unwrap().to_owned()
+    };
+    let pending_token = sign_in("windows");
+    let body = json!({ "key": "A".repeat(43), "ak_check": "A".repeat(43) });
+    let path = "/v1/account/key-copy";
+    assert_eq!(
+        http(&server, "PUT", path, Some(body), Some(&pending_token)).0,
+        403,
+        "a device without the key stores none"
+    );
+    assert_eq!(
+        http(&server, "DELETE", path, None, Some(&pending_token)).0,
+        403
+    );
+    let take = "/v1/account/key-copy/take";
+    assert_eq!(
+        http(&server, "POST", take, None, Some(&sign_in("web"))).0,
+        403,
+        "the website holds no key"
+    );
+    assert_eq!(http(&server, "POST", take, None, Some(&pending_token)).0, 200);
+    assert_eq!(mac.info().unwrap().key_copy, Some(true));
+}
+
+#[test]
+fn starting_over_drops_the_kept_copy() {
+    let server = google_server();
+    let (mac, _) = make_account(&server, "g-920", "oh@gmail.com");
+    mac.store_key_copy().unwrap();
+    let phone = pending(&server, "Phone", "g-920", "oh@gmail.com");
+    let made = phone
+        .start_over(&token(&server, "g-920", "oh@gmail.com"))
+        .expect("new keys");
+    assert_eq!(made.account.info().unwrap().key_copy, Some(false));
+    assert!(!pending(&server, "Tablet", "g-920", "oh@gmail.com").account_has_key_copy());
+}
+
