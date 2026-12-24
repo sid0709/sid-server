@@ -93,9 +93,10 @@ export default function AccountPanel({ onSignedOut }: { onSignedOut: () => void 
           </p>
         ) : account.password === false ? (
           <p className="account-note">
-            On each device, open Sid and choose Continue with Google in Settings &gt; Sid Account. A new device waits
-            until you approve it on one you already use, matching a 6-digit code, or enter your recovery key. Your
-            bookmarks, history, reading list and open tabs then sync, encrypted on the device.
+            On each device, open Sid and choose Continue with Google in Settings &gt; Sid Account. With end-to-end
+            encryption on, a new device waits until you approve it on one you already use, matching a 6-digit code, or
+            enter your recovery key. Your bookmarks, history, reading list and open tabs then sync, encrypted on the
+            device.
           </p>
         ) : (
           <p className="account-note">

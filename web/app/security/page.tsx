@@ -8,7 +8,7 @@ import JsonLd from "../../components/site/JsonLd";
 import { breadcrumbs, pageMeta } from "../../lib/seo";
 
 export const metadata: Metadata = pageMeta({
-  title: "Private browser with end-to-end encrypted sync",
+  title: "Private browser with encrypted sync",
   description: "How Sid encrypts bookmarks, history, passwords and tabs before they leave your computer, what the sync server can and cannot see, and what Sid blocks from the first launch.",
   path: "/security/",
 });
@@ -37,16 +37,20 @@ export default function Page() {
     <main id="main-content">
       <header className="hero">
         <h1>Encrypted before it leaves your computer</h1>
-        <p className="lead">Sid syncs your bookmarks, history, passwords, tabs and settings between your devices. The server in the middle stores them and cannot read them.</p>
+        <p className="lead">Sid syncs your bookmarks, history, passwords, tabs and settings between your devices, encrypted on your device. Turn on end-to-end encryption and the server in the middle cannot read them.</p>
       </header>
 
       <section className="band gap">
         <h2>Follow one record</h2>
-        <p className="sub">Press “Try tampering” to see what happens when the server changes what it holds.</p>
+        <p className="sub">With end-to-end encryption on. Press “Try tampering” to see what happens when the server changes what it holds.</p>
         <SyncDiagram />
       </section>
 
       <section className="prose">
+        <h2>End-to-end encryption is your choice</h2>
+        <p>With Google, Apple or Microsoft, signing in is enough on a new device: Sid keeps a sealed copy of your account key and hands it over. It also means that Sid, or someone who gets into that account, could read what you sync.</p>
+        <p>Turn on <strong>End-to-end encryption</strong> in Settings &gt; Sid Account and Sid deletes its copy: only your devices and your recovery key hold the key, and a new device needs one of them. With an email and password, sync is always end-to-end encrypted.</p>
+
         <h2>How a record is sealed</h2>
         <p>Every bookmark, history entry, password or setting is turned into its own sealed record with XChaCha20-Poly1305, using a key derived from your account key for that kind of data. The record is padded to fixed steps of 64 bytes first, so a short entry and a slightly longer one look the same size.</p>
         <p>The seal also covers which account, which collection and which record it is, when it was written, and whether it is a deletion. A server that moves a record, puts an old version back under a new date or invents a deletion produces something your devices cannot open, and they keep what they already had.</p>
@@ -65,11 +69,11 @@ export default function Page() {
           At sign-up you are shown a recovery key once. It can unlock the account if you forget the password. <strong>If you lose both, nobody can read your data, including us.</strong>
         </p>
         <h3>Adding a device</h3>
-        <p>With a password account you sign in. With a Google or Apple account, the new device gets the account key from a device you already use, after you check that both show the same six digits, or from your recovery key. The server cannot slip its own device in: the digits would not match.</p>
+        <p>With a password account you sign in. With a Google or Apple account, signing in is enough while end-to-end encryption is off. With it on, the new device gets the account key from a device you already use, after you check that both show the same six digits, or from your recovery key. The server cannot slip its own device in: the digits would not match.</p>
       </section>
 
       <section className="prose w9">
-        <h2>What the server can and cannot see</h2>
+        <h2>What the server can and cannot see with end-to-end encryption on</h2>
         <div className="table-wrap">
           <table className="table">
             <thead>
@@ -92,6 +96,8 @@ export default function Page() {
         <ul>
           <li>A device that is already compromised can read what you can.</li>
           <li>A hostile server could withhold records, or show a brand-new device an older copy.</li>
+          <li>With end-to-end encryption off, Sid itself, and whoever can sign in to your Google, Apple or Microsoft account, can read what you sync.</li>
+          <li>Turning end-to-end encryption on deletes Sid&apos;s copy of your key. It does not change the key.</li>
           <li>Changing your password does not change the account key. If someone already copied that key, make a new account.</li>
         </ul>
       </section>

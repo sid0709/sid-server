@@ -78,14 +78,14 @@ export default function PrivacyPage() {
           <a href="mailto:sid@helpmesid.com">sid@helpmesid.com</a>.
         </>
       }
-      updated={{ iso: "2026-12-14", text: "14 December 2026" }}
+      updated={{ iso: "2026-12-24", text: "24 December 2026" }}
       toc={Object.entries(parts)}
     >
       <div className="legal-summary">
         <h2>The short version</h2>
         <ul>
           <li>Sid works without an account. Without one, nothing about you or what you browse is sent to us.</li>
-          <li>With a Sid account, what you sync is encrypted on your device with keys we never have. We cannot read it.</li>
+          <li>With a Sid account, what you sync is encrypted on your device before it is sent. With end-to-end encryption on, or an email and password, we cannot read it. With Google, Apple or Microsoft and end-to-end encryption off, we keep a sealed copy of your key so that a new device needs only your sign-in, so we could technically read it.</li>
           <li>No ads, no trackers, no analytics. We do not sell data or share it for marketing.</li>
           <li>
             You can delete your account in the app at any time, and the server erases it at once. A deletion asked for on
@@ -161,14 +161,17 @@ export default function PrivacyPage() {
             key derived from it, your account key encrypted with your password and with your recovery key, and a hash of
             each session token. A session ends after 90 days without use. An account made with Google has no password:
             the server keeps its account key encrypted with the recovery key, and a check value that lets your devices
-            confirm they hold the right key without revealing it.
+            confirm they hold the right key without revealing it. While end-to-end encryption is off, it also keeps a
+            copy of the account key, sealed with a secret that is not stored with your data, to give to a new device
+            that signs in. Turning end-to-end encryption on deletes that copy.
           </li>
           <li>
             <strong>If you sign in with Google:</strong> a one-way hash of your Google account&apos;s identifier, the
             email address Google gives and when you linked it. Not the token Google signs, nor your name or picture,
-            which the token also carries. A device that signs in with Google gets no keys from us: one of your devices
-            approves it after you match a 6-digit code on both, or you enter your recovery key. The request to join,
-            sealed keys included, is answered within 10 minutes and erased within a day.
+            which the token also carries. While end-to-end encryption is off, a device that signs in with Google gets the
+            copy of your account key from us. With it on, it gets no keys from us: one of your devices approves it after
+            you match a 6-digit code on both, or you enter your recovery key. The request to join, sealed keys
+            included, is answered within 10 minutes and erased within a day.
           </li>
           <li>
             <strong>If you sign in with Apple (iPhone and iPad):</strong> the same as with Google: a one-way hash of
@@ -187,7 +190,7 @@ export default function PrivacyPage() {
             <strong>Your profile picture:</strong> after you sign in with Google or Microsoft, the Mac app shows that
             account&apos;s picture as your Sid profile picture. The app fetches it from Google or Microsoft itself and
             keeps it on your device; with sync on, it is synced with your profile&apos;s name and color, encrypted like
-            your settings, so we cannot see it.
+            your settings.
           </li>
           <li>
             <strong>A deletion you ask for on the website with Google alone:</strong> when you asked and from which
@@ -202,7 +205,8 @@ export default function PrivacyPage() {
             <strong>What you sync, encrypted:</strong> bookmarks, history, open tabs, the reading list, settings, the list
             of your extensions and, if you sync them from a computer, saved passwords and addresses (never payment
             cards). On iPhone and iPad, saved passwords stay in the device&apos;s Keychain and are not synced. Each item
-            is encrypted on your device with XChaCha20-Poly1305 before it is sent, with keys that stay on your devices.
+            is encrypted on your device with XChaCha20-Poly1305 before it is sent. With end-to-end encryption on, the keys
+            stay on your devices.
           </li>
           <li>
             <strong>Tabs you send to another device</strong>, encrypted the same way. Each one waits until that device
@@ -238,8 +242,9 @@ export default function PrivacyPage() {
           company that hosts our server, which stores it for us; with Apple, which delivers notifications when you turn
           them on; and with authorities when the law requires it. If you sign in with Google, Google knows you signed in
           to Sid, as with any site that uses its sign-in; we send Google nothing. The same holds for Microsoft. With Sign in with Apple, Apple knows the same,
-          and we send Apple only the calls that trade and revoke its token for Sid. Even then we can hand over only what we hold, and what
-          you sync is ciphertext we cannot read.
+          and we send Apple only the calls that trade and revoke its token for Sid. Even then we can hand over only what we hold: with
+          end-to-end encryption on, what you sync is ciphertext we cannot read; with it off, we also hold the sealed copy
+          of your key that can open it.
         </p>
       </Part>
 
@@ -276,8 +281,9 @@ export default function PrivacyPage() {
           On this website and in the Sid apps you can sign in to your Sid account with Google. Sid asks Google only for
           your basic profile and email address (<code>openid</code>, <code>email</code>, <code>profile</code>). The token
           Google signs goes to our account service, which checks it and keeps only what part 3 lists: a hash of your
-          Google account&apos;s identifier and your email address. Signing in with Google gives nobody, Google and us
-          included, the keys to what you sync. You can unlink Google on the account page, as long as the account
+          Google account&apos;s identifier and your email address. With end-to-end encryption on, signing in with Google
+          gives nobody, Google and us included, the keys to what you sync. With it off, whoever can sign in to your Google
+          account can get what you sync through Sid. You can unlink Google on the account page, as long as the account
           keeps a way to sign in.
         </p>
         <h3>Gmail and Google Calendar (Mac)</h3>

@@ -50,7 +50,7 @@ export default function Page() {
             <li>
               {percent(voyager, run.reviewed)} on the WebVoyager tasks judged so far ({run.reviewedOf} of {voyager.tasks}), at {dollars(run.costPerTask)} a task on average.<a href="#notes">¹</a>
             </li>
-            <li>Sync is end-to-end encrypted. The server cannot read it.</li>
+            <li>Sync is encrypted on your device. Turn on end-to-end encryption and the server cannot read it.</li>
           </ul>
         </div>
       </div>

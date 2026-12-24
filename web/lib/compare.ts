@@ -31,7 +31,7 @@ export const GROUPS: { title: string; rows: Row[] }[] = [
     rows: [
       { feature: "Blocks ads and trackers by default", cells: [["yes"], ["partly", "Intrusive ads only"], ["partly", "Trackers, not ads"], ["partly", "Some trackers"], ["partly", "Trackers, not ads"], ["yes"], ["yes"], ["yes"]] },
       { feature: "Blocks third-party cookies by default", cells: [["yes"], ["no", "Incognito only"], ["yes"], ["partly", "Known trackers only"], ["yes"], ["yes"], ["unknown"], ["no", "Incognito only"]] },
-      { feature: "End-to-end encrypted sync by default", cells: [["yes"], ["no", "Needs a passphrase"], ["partly", "Bookmarks need ADP"], ["no"], ["yes"], ["yes", "Sync is opt-in"], ["yes", "History not listed"], ["yes", "Passphrase; opt-in"]] },
+      { feature: "End-to-end encrypted sync by default", cells: [["partly", "With a password; else one switch"], ["no", "Needs a passphrase"], ["partly", "Bookmarks need ADP"], ["no"], ["yes"], ["yes", "Sync is opt-in"], ["yes", "History not listed"], ["yes", "Passphrase; opt-in"]] },
       { feature: "Tor window", cells: [["yes", "Not Tor Browser"], ["no", "†"], ["no", "†"], ["no", "†"], ["no", "†"], ["yes", "Desktop"], ["no", "†"], ["no", "†"]] },
     ],
   },

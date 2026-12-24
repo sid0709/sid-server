@@ -5,7 +5,7 @@ import { pageMeta } from "../../lib/seo";
 
 const title = "Sign in";
 const description =
-  "Continue with Google for end-to-end encrypted sync between your devices: Google says who you are, your Sid apps keep the keys.";
+  "Continue with Google to sync between your devices: Google says who you are, and end-to-end encryption is one switch away.";
 
 export const metadata: Metadata = {
   ...pageMeta({ title, description, path: "/account/" }),
@@ -33,7 +33,7 @@ export default function AccountPage() {
               <p>Sync bookmarks, history, passwords and tabs between your devices. Sid works without an account.</p>
             </header>
           }
-          note={<p className="signin-note">Google says who you are. Your Sid apps keep the keys, so this website never sees your synced data.</p>}
+          note={<p className="signin-note">Google says who you are. This website never gets your keys or your synced data.</p>}
         />
       </main>
     </>

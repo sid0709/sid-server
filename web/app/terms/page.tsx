@@ -33,7 +33,7 @@ export default function TermsPage() {
           Sid.
         </>
       }
-      updated={{ iso: "2026-12-12", text: "12 December 2026" }}
+      updated={{ iso: "2026-12-24", text: "24 December 2026" }}
       toc={Object.entries(parts)}
     >
       <Part id="using" title={parts.using}>
@@ -52,8 +52,8 @@ export default function TermsPage() {
         <ul>
           <li>A Sid account is optional. To create one you must be at least 14 and use an email address you control.</li>
           <li>
-            Keep your password and your recovery key safe. What you sync is encrypted with keys only your devices hold, so
-            if you lose both, nobody, including us, can recover it.
+            Keep your password and your recovery key safe. With a password, or with end-to-end encryption on, what you
+            sync is encrypted with keys only your devices hold, so if you lose both, nobody, including us, can recover it.
           </li>
           <li>
             You are responsible for what happens in your account. If you think someone else can use it, change your
@@ -79,8 +79,8 @@ export default function TermsPage() {
 
       <Part id="data" title={parts.data}>
         <p>
-          What you sync belongs to you. It is encrypted on your devices before it reaches us, so we cannot see it, and
-          you are responsible for it being lawful. You allow us only to store your encrypted data and deliver it to your
+          What you sync belongs to you. It is encrypted on your devices before it reaches us, and with end-to-end
+          encryption on we cannot see it. You are responsible for it being lawful. You allow us only to store your encrypted data and deliver it to your
           devices so that the service works.
         </p>
       </Part>
