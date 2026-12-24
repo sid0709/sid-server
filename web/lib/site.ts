@@ -4,7 +4,7 @@ export const SITE_URL = "https://helpmesid.com";
 export const SITE_NAME = "Sid";
 export const DOWNLOADS = {
   mac: "/downloads/SID-macos-arm64.dmg",
-  windows: "/downloads/SID-windows-x86_64.zip",
+  windows: "/downloads/SID-windows-x86_64-setup.exe",
 };
 
 export const SECTIONS: { href: string; name: string }[] = [

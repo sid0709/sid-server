@@ -8,9 +8,10 @@
   },
   "windows": {
     "version": "2.39.1",
-    "file": "SID-windows-x86_64.zip",
-    "size": 232903275,
-    "sha256": "ecf2f4cbc1f6d345aadf3a767a96d88abf3d11f2bcae644237902f13151547d4",
-    "date": "2026-12-24"
+    "file": "SID-windows-x86_64-setup.exe",
+    "size": 233485357,
+    "sha256": "00cabac914b72b1305ae261f374c1710c6ac6640bcb5ccd4fb79e48c6a6c849a",
+    "date": "2026-12-24",
+    "signedUpdates": false
   }
 }

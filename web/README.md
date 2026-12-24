@@ -58,8 +58,8 @@ tables. A score on the site is the best Sid has recorded on that test (a later, 
 with the number of tasks judged.
 
 `content/downloads.json` is what the download page shows until the server's `latest.json` and `latest-windows.json`
-answer. The Mac release is uploaded by `deploy/vps/upload-release.sh`; the Windows zip by
-`deploy/vps/upload-windows.ps1`, which leaves the Mac release and its signed list as they are.
+answer. A release is uploaded by `deploy/vps/upload-release.sh`, Windows files included when it has them;
+`deploy/vps/upload-windows.ps1` puts up a Windows setup program on its own, leaving the Mac release as it is.
 
 ## Account page
 

@@ -209,7 +209,7 @@ export default function Page() {
       <section className="prose">
         <h2>Availability</h2>
         <p>
-          Sid {downloads.mac.version} is available for Macs with Apple silicon (macOS 13 or later), signed and notarized. Sid {downloads.windows.version} for 64-bit Windows is a zip you unpack. There is no Linux package yet, and the iPhone app is not on the App Store.
+          Sid {downloads.mac.version} is available for Macs with Apple silicon (macOS 13 or later), signed and notarized. Sid {downloads.windows.version} for 64-bit Windows has a setup program that installs it for your account. There is no Linux package yet, and the iPhone app is not on the App Store.
         </p>
         <p>
           <Link className="btn btn-solid" href="/download/">

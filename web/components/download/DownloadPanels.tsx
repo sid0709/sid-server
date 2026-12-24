@@ -44,13 +44,13 @@ const PANELS: Panel[] = [
   {
     system: "windows",
     title: "Sid for Windows",
-    needs: "64-bit Windows 10 or later. A zip you unpack; no installer and no administrator.",
+    needs: "64-bit Windows 10 or later. A setup program; no administrator needed.",
     steps: [
-      "Unzip SID-windows-x86_64.zip into a folder of your own.",
-      "Open the SID-windows folder and run SID.exe.",
+      "Run SID-windows-x86_64-setup.exe.",
       "Windows may warn that the app is not signed: More info, then Run anyway.",
+      "Sid installs for your account and opens.",
     ],
-    check: "Get-FileHash $HOME\\Downloads\\SID-windows-x86_64.zip",
+    check: "Get-FileHash $HOME\\Downloads\\SID-windows-x86_64-setup.exe",
   },
 ];
 
