@@ -6,8 +6,8 @@
 # The file must be the one web\content\downloads.json describes (its SHA-256 is checked here and again on the server),
 # and built with the update key (signedUpdates there), so that no one installs a Sid that takes unsigned updates.
 # Only that file and latest-windows.json are written: the Mac release, latest.json and the signed SHA256SUMS are left
-# as they are. ssh asks for the password itself; this script never reads or keeps one. The host and user come from
-# .env (VPS_IP, VPS_USER) and are not printed.
+# as they are. It logs in with this computer's SSH key (~/.ssh/id_ed25519, whose public half is in the server's
+# authorized_keys): the server takes no passwords. The host and user come from .env (VPS_IP, VPS_USER).
 param(
   [Parameter(Mandatory = $true)][string]$Setup
 )
@@ -40,7 +40,7 @@ try {
   $latest = [ordered]@{ version = $known.version; file = $name; size = (Get-Item $Setup).Length; sha256 = $sha; date = $known.date }
   [IO.File]::WriteAllText((Join-Path $work 'latest-windows.json.part'), ($latest | ConvertTo-Json) + "`n")
 
-  Write-Host 'Uploading (the password is asked twice: once to upload, once to check and publish)...'
+  Write-Host 'Uploading...'
   scp (Join-Path $work "$name.part") (Join-Path $work 'latest-windows.json.part') "${login}:$remote/"
   if ($LASTEXITCODE -ne 0) { throw 'The upload failed; nothing was published.' }
 
