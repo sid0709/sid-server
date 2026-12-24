@@ -1,0 +1,211 @@
+/*
+  The Sid window: the frame it is scaled into, the visitor's controls under it, and the two pointers. The window is
+  laid out at 1440 × 900 with the app's own measures (sid/crates/design-tokens) and its face, Figtree, which is
+  served from this site (public/fonts/figtree, SIL Open Font License).
+*/
+
+@font-face {
+  font-family: "SidFigtree";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/figtree/Figtree-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "SidFigtree";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/figtree/Figtree-Medium.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "SidFigtree";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/figtree/Figtree-SemiBold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "SidFigtree";
+  font-weight: 700 800;
+  font-display: swap;
+  src: url("/fonts/figtree/Figtree-Bold.ttf") format("truetype");
+}
+
+.sw-show {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+.sw-picker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sw-picker button,
+.sw-controls button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #d4d4d4;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #111111;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sw-picker button[aria-pressed="true"] {
+  border-color: #111111;
+  background: #111111;
+  color: #ffffff;
+}
+
+.sw-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sw-controls p {
+  flex: 1 1 260px;
+  margin: 0;
+  color: #666666;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.sw-fit {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 18px 50px rgba(0, 0, 0, 0.14);
+}
+
+.sw {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f3e8d2;
+  box-shadow: inset 0 0 0 1px rgba(21, 17, 12, 0.14);
+  color: #15110c;
+  font-family: "SidFigtree", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 17px;
+  text-align: left;
+  letter-spacing: normal;
+  transform-origin: top left;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sw *,
+.sw *::before,
+.sw *::after {
+  box-sizing: border-box;
+}
+
+:where(.sw) button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.sw :where(p, b, h3) {
+  margin: 0;
+  letter-spacing: normal;
+}
+
+.sw :focus-visible {
+  outline: 2px solid #15110c;
+  outline-offset: 2px;
+}
+
+.sw-pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  will-change: transform;
+}
+
+.sw-pointer > svg {
+  display: block;
+  margin: -2px 0 0 -3px;
+  transform-origin: 3px 3px;
+  filter: drop-shadow(0 2px 3px rgba(21, 17, 12, 0.32));
+}
+
+.sw-tag {
+  position: absolute;
+  top: 24px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px 0 5px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(5, 54, 89, 0.14), 0 6px 16px rgba(21, 17, 12, 0.18);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sw-you .sw-tag {
+  padding-left: 10px;
+  background: #15110c;
+  color: #ffffff;
+}
+
+.sw-ripple {
+  position: absolute;
+  top: -20px;
+  left: -20px;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #0064e0;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.sw-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.15em;
+  margin-left: 1px;
+  background: currentColor;
+  vertical-align: text-bottom;
+  animation: sw-blink 1s steps(1) infinite;
+}
+
+@keyframes sw-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-pointer {
+    display: none;
+  }
+
+  .sw *,
+  .sw *::before,
+  .sw *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

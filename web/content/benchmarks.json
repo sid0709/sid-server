@@ -1,0 +1,410 @@
+{
+ "generated": "2026-12-24",
+ "boards": [
+  {
+   "id": "webvoyager",
+   "name": "WebVoyager",
+   "tasks": 643,
+   "metric": "success rate",
+   "about": "Errands on real websites, judged pass or fail. The test is close to its ceiling and several entries are self-reported.",
+   "source": "https://leaderboard.steel.dev/leaderboards/webvoyager/",
+   "updated": "2026-12-15",
+   "sid": {
+    "ran": 85,
+    "firstTry": 74.1,
+    "firstPassed": 63,
+    "reviewed": 100.0,
+    "reviewedPassed": 77,
+    "reviewedOf": 77,
+    "reruns": 6,
+    "overturned": 9,
+    "leftOut": 8,
+    "date": "2026-12-23",
+    "version": "2.36.1",
+    "model": "DeepSeek Flash (latest)",
+    "judge": "GPT-6 Luna",
+    "costPerTask": 0.0361,
+    "medianSeconds": 108.8,
+    "sites": [
+     [
+      "Allrecipes",
+      9
+     ],
+     [
+      "Booking",
+      8
+     ],
+     [
+      "Apple",
+      7
+     ],
+     [
+      "ArXiv",
+      7
+     ],
+     [
+      "Cambridge Dictionary",
+      7
+     ],
+     [
+      "ESPN",
+      7
+     ],
+     [
+      "BBC News",
+      6
+     ],
+     [
+      "Coursera",
+      5
+     ],
+     [
+      "GitHub",
+      5
+     ],
+     [
+      "Google Flights",
+      5
+     ],
+     [
+      "Amazon",
+      4
+     ],
+     [
+      "Google Maps",
+      4
+     ],
+     [
+      "Google Search",
+      1
+     ],
+     [
+      "Hugging Face",
+      1
+     ],
+     [
+      "Wolfram Alpha",
+      1
+     ]
+    ],
+    "times": [
+     19,
+     28,
+     23,
+     15
+    ],
+    "medianSteps": 11,
+    "medianCost": 0.0177,
+    "maxCost": 0.4458
+   },
+   "published": [
+    {
+     "who": "browser-control",
+     "detail": "Claude Fable 5, Om Labs",
+     "score": 99.19,
+     "self": true
+    },
+    {
+     "who": "Claude Code + Alumnium MCP",
+     "detail": "Claude Sonnet 4.6 + GPT-5 nano, Alumnium",
+     "score": 98.5,
+     "self": false
+    },
+    {
+     "who": "Webwright",
+     "detail": "Qwen3.8-Max, Beijing XingYun Digital Technology Co., Ltd",
+     "score": 97.39,
+     "self": true
+    },
+    {
+     "who": "Surfer 2",
+     "detail": "H Company",
+     "score": 97.1,
+     "self": false
+    },
+    {
+     "who": "Magnitude",
+     "detail": "Claude Sonnet 4",
+     "score": 93.9,
+     "self": false
+    },
+    {
+     "who": "Lingxi AI Assistant",
+     "detail": "Kimi K3, China Mobile (Hangzhou) Information Technology Co., Ltd",
+     "score": 92.68,
+     "self": true
+    }
+   ]
+  },
+  {
+   "id": "odysseys",
+   "name": "Odysseys",
+   "tasks": 200,
+   "metric": "tasks done perfectly",
+   "about": "Long errands across many sites. Budgets and judges differ between entries.",
+   "source": "https://leaderboard.steel.dev/leaderboards/odysseys/",
+   "updated": "2026-11-24",
+   "sid": {
+    "ran": 11,
+    "firstTry": 63.6,
+    "firstPassed": 7,
+    "reviewed": 80.0,
+    "reviewedPassed": 8,
+    "reviewedOf": 10,
+    "reruns": 0,
+    "overturned": 1,
+    "leftOut": 1,
+    "date": "2026-12-23",
+    "version": "2.36.1",
+    "model": "DeepSeek Flash (latest)",
+    "judge": "GPT-6 Luna",
+    "costPerTask": 0.1571,
+    "medianSeconds": 1025.2,
+    "sites": [],
+    "times": [
+     0,
+     0,
+     0,
+     11
+    ],
+    "medianSteps": 55,
+    "medianCost": 0.1175,
+    "maxCost": 0.3866
+   },
+   "published": [
+    {
+     "who": "Polar",
+     "detail": "Claude Opus 4.8",
+     "score": 98.0,
+     "self": true
+    },
+    {
+     "who": "Skyvern",
+     "detail": "Claude Opus 5",
+     "score": 90.5,
+     "self": false
+    },
+    {
+     "who": "BrowserCode",
+     "detail": "GPT-5.6 Luna, Browser-Use",
+     "score": 86.0,
+     "self": false
+    },
+    {
+     "who": "Dassi",
+     "detail": "Gemini 3.8 Flash, Omnify Labs",
+     "score": 85.0,
+     "self": true
+    },
+    {
+     "who": "CUAWright",
+     "detail": "GPT-5.4, Microsoft Research",
+     "score": 77.5,
+     "self": false
+    },
+    {
+     "who": "Aside",
+     "detail": "GPT-5.5",
+     "score": 75.5,
+     "self": true
+    }
+   ]
+  },
+  {
+   "id": "odysseys2",
+   "name": "Odysseys 2",
+   "tasks": 100,
+   "metric": "mean score",
+   "about": "Harder long errands, scored by rubric. The published entries all run in one harness, BrowserCode.",
+   "source": "https://odysseysbench.com/v2/",
+   "updated": "2026-10",
+   "sid": {
+    "ran": 4,
+    "firstTry": 50.1,
+    "firstPassed": null,
+    "reviewed": 50.1,
+    "reviewedPassed": null,
+    "reviewedOf": 4,
+    "reruns": 0,
+    "overturned": 0,
+    "leftOut": 0,
+    "date": "2026-12-23",
+    "version": "2.36.1",
+    "model": "DeepSeek Flash (latest)",
+    "judge": "GPT-5.6 Luna",
+    "costPerTask": 0.3317,
+    "medianSeconds": 3303.6,
+    "sites": [],
+    "times": [
+     0,
+     0,
+     0,
+     4
+    ],
+    "medianSteps": 108.0,
+    "medianCost": 0.3017,
+    "maxCost": 0.6672
+   },
+   "published": [
+    {
+     "who": "GPT-6 Astra",
+     "detail": "BrowserCode",
+     "score": 84.6,
+     "self": false
+    },
+    {
+     "who": "Claude Opus 5.5",
+     "detail": "BrowserCode",
+     "score": 71.2,
+     "self": false
+    },
+    {
+     "who": "Grok 4.7",
+     "detail": "BrowserCode",
+     "score": 68.2,
+     "self": false
+    },
+    {
+     "who": "GPT-5.6 Sol",
+     "detail": "BrowserCode",
+     "score": 62.0,
+     "self": false
+    },
+    {
+     "who": "Claude Fable 5",
+     "detail": "BrowserCode",
+     "score": 61.5,
+     "self": false
+    },
+    {
+     "who": "GPT-5.6 Luna",
+     "detail": "BrowserCode",
+     "score": 59.7,
+     "self": false
+    }
+   ]
+  },
+  {
+   "id": "browsecomp",
+   "name": "BrowseComp",
+   "tasks": 1266,
+   "metric": "accuracy",
+   "about": "Finding well-hidden facts. It tests search and reasoning more than control of a browser, and most entries are models.",
+   "source": "https://leaderboard.steel.dev/leaderboards/browsecomp/",
+   "updated": "2026-10-15",
+   "sid": {
+    "ran": 7,
+    "firstTry": 85.7,
+    "firstPassed": 6,
+    "reviewed": 85.7,
+    "reviewedPassed": 6,
+    "reviewedOf": 7,
+    "reruns": 0,
+    "overturned": 0,
+    "leftOut": 0,
+    "date": "2026-12-23",
+    "version": "2.36.1",
+    "model": "DeepSeek Flash (latest)",
+    "judge": "GPT-6 Luna",
+    "costPerTask": 0.2824,
+    "medianSeconds": 1514.5,
+    "sites": [],
+    "times": [
+     1,
+     0,
+     1,
+     5
+    ],
+    "medianSteps": 47,
+    "medianCost": 0.1394,
+    "maxCost": 1.3072
+   },
+   "published": [
+    {
+     "who": "GPT-5.6 Sol",
+     "detail": "Ultra mode, 4 parallel agents, OpenAI",
+     "score": 92.2,
+     "self": false
+    },
+    {
+     "who": "GPT-6 Astra",
+     "detail": "OpenAI",
+     "score": 91.5,
+     "self": false
+    },
+    {
+     "who": "Kimi K3",
+     "detail": "Moonshot AI",
+     "score": 91.2,
+     "self": true
+    },
+    {
+     "who": "Claude Opus 5",
+     "detail": "Single agent: search, fetch, code, Anthropic",
+     "score": 90.8,
+     "self": true
+    },
+    {
+     "who": "GPT-5.6 Sol",
+     "detail": "OpenAI",
+     "score": 90.4,
+     "self": false
+    },
+    {
+     "who": "GPT-5.5 Pro",
+     "detail": "OpenAI",
+     "score": 90.1,
+     "self": false
+    }
+   ]
+  },
+  {
+   "id": "gaia",
+   "name": "GAIA",
+   "tasks": null,
+   "metric": "score",
+   "about": "Assistant questions that need several tools. Most entries combine several models. Sid has not been run on it yet.",
+   "source": "https://leaderboard.steel.dev/leaderboards/gaia/",
+   "updated": "2026-03-11",
+   "sid": null,
+   "published": [
+    {
+     "who": "OPS-Agentic-Search",
+     "detail": "Ensemble: Qwen, Claude 4.6, GPT-5, DeepSeek, Alibaba Cloud",
+     "score": 92.36,
+     "self": false
+    },
+    {
+     "who": "openJiuwen-deepagent",
+     "detail": "GPT-5, o3, Gemini 2.5 Pro, Claude, Suzhou AI Lab / Shuqian Tech",
+     "score": 92.36,
+     "self": false
+    },
+    {
+     "who": "openJiuwen-deepagent",
+     "detail": "GPT-5 + Gemini 3 Pro, openJiuwen",
+     "score": 91.69,
+     "self": false
+    },
+    {
+     "who": "Lemon Agent",
+     "detail": "GPT-5, Gemini 3 Pro, o3, Lenovo CTO Org",
+     "score": 91.36,
+     "self": false
+    },
+    {
+     "who": "JoinAI V2.2",
+     "detail": "GPT-5, Gemini 3 Pro, DeepSeek 3.1, Qwen 3, JoinAI-CMCC",
+     "score": 90.7,
+     "self": false
+    },
+    {
+     "who": "Nemotron-ToolOrchestra",
+     "detail": "Nemotron Orchestrator 8B + frontier tools, NVIDIA",
+     "score": 90.37,
+     "self": false
+    }
+   ]
+  }
+ ]
+}

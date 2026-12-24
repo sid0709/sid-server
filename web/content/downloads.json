@@ -1,0 +1,16 @@
+{
+  "mac": {
+    "version": "2.0.0",
+    "file": "SID-macos-arm64.dmg",
+    "size": 412359034,
+    "sha256": "79b5ed16b0c4c1ce8d5b3d49b3281df40aba358ac4b55db97d2ce1564d598d05",
+    "date": "2026-12-20"
+  },
+  "windows": {
+    "version": "2.39.1",
+    "file": "SID-windows-x86_64.zip",
+    "size": 232903275,
+    "sha256": "ecf2f4cbc1f6d345aadf3a767a96d88abf3d11f2bcae644237902f13151547d4",
+    "date": "2026-12-24"
+  }
+}

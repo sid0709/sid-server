@@ -1,19 +1,13 @@
 import type { Metadata } from "next";
+import { pageMeta } from "../../lib/seo";
 import ExpandAll from "../../components/changelog/ExpandAll";
 import ChangelogMarkdown from "../../components/changelog/Markdown";
-import LegalHeader from "../../components/legal/LegalHeader";
-import Footer from "../../components/sections/Footer";
 import { KIND_LABEL, changeCount, countKinds, formatDate, releases } from "../../lib/changelog";
 
 const title = "Changelog";
 const description = "Every release of Sid, newest first: what is new, what got better and what was fixed.";
 
-export const metadata: Metadata = {
-  title: `${title} — Sid`,
-  description,
-  alternates: { canonical: "/changelog/" },
-  openGraph: { title: `${title} — Sid`, description, url: "/changelog/", siteName: "Sid", type: "website" },
-};
+export const metadata: Metadata = pageMeta({ title, description, path: "/changelog/" });
 
 // The page is plain HTML. The filter is made of radio buttons and CSS (`:has`), so it works without scripts too.
 const FILTERS = [
@@ -34,10 +28,6 @@ export default function Page() {
 
   return (
     <>
-      <a className="skip-link" href="#main-content">
-        Skip to content
-      </a>
-      <LegalHeader />
       <main id="main-content" className="changelog cl-page">
         <div className="container">
           <div className="legal-head">
@@ -157,7 +147,6 @@ export default function Page() {
           ) : null}
         </div>
       </main>
-      <Footer />
     </>
   );
 }

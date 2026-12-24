@@ -1,0 +1,288 @@
+/* Skyhop, a made-up travel site: the flight search (../pages/Flights.tsx). Its other pages are in stays.css. */
+
+.sky {
+  height: 100%;
+  overflow: hidden;
+  color: #101a2b;
+}
+
+.sky-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 58px;
+  padding: 0 24px;
+  border-bottom: 1px solid #e6ebf0;
+  font-size: 13.5px;
+  color: #3b4656;
+}
+
+.sky-brand {
+  margin: 0 14px 0 -10px;
+  font-size: 22px;
+  font-weight: 800 !important;
+  color: #0e7c86;
+  letter-spacing: -0.03em;
+}
+
+.sky-head span[data-on] {
+  font-weight: 700;
+  color: #0e7c86;
+}
+
+.sky-me {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #c2552f;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Flights. */
+
+.fl-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 22px 0;
+  padding: 8px;
+  border-radius: 16px;
+  background: #f1f5f8;
+}
+
+.fl-field {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fl-field small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: #6b7686;
+}
+
+.fl-dates {
+  flex: 1.5;
+}
+
+.fl-who[data-on] {
+  box-shadow: inset 0 0 0 2px #0e7c86;
+}
+
+.fl-swap {
+  color: #6b7686;
+}
+
+.fl-filters {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 14px 26px 10px;
+  font-size: 13px;
+}
+
+.fl-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fl-check i {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid #9aa5b4;
+  border-radius: 5px;
+  box-sizing: border-box;
+  color: #ffffff;
+}
+
+.fl-check[data-on] i {
+  border-color: #0e7c86;
+  background: #0e7c86;
+}
+
+.fl-sort {
+  margin-left: auto;
+  color: #6b7686;
+}
+
+.fl-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 22px;
+}
+
+.fl-banner {
+  position: relative;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 14px;
+  animation: ss-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.fl-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+}
+
+.fl-banner div {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 22px;
+  background: linear-gradient(90deg, rgba(9, 30, 52, 0.72), rgba(9, 30, 52, 0) 70%);
+  color: #ffffff;
+}
+
+.fl-banner b {
+  font-size: 17px;
+}
+
+.fl-banner span {
+  font-size: 12.5px;
+  opacity: 0.9;
+}
+
+.fl-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px #e2e8ee;
+  animation: ss-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.fl-card:nth-child(3) {
+  animation-delay: 0.06s;
+}
+
+.fl-card:nth-child(4) {
+  animation-delay: 0.12s;
+}
+
+.fl-card[data-on] {
+  box-shadow: 0 0 0 2px #0e7c86;
+}
+
+.fl-line {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.fl-times,
+.fl-long {
+  display: flex;
+  flex-direction: column;
+  font-size: 12.5px;
+  color: #6b7686;
+}
+
+.fl-times {
+  flex: 1;
+}
+
+.fl-times b,
+.fl-long b {
+  font-size: 15px;
+  color: #101a2b;
+}
+
+.fl-times sup {
+  margin-left: 2px;
+  font-size: 10px;
+  color: #c2412d;
+}
+
+.fl-long {
+  width: 110px;
+}
+
+.fl-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 130px;
+  font-size: 12px;
+  color: #6b7686;
+}
+
+.fl-price b {
+  font-size: 17px;
+  color: #101a2b;
+}
+
+.fl-price em {
+  font-style: normal;
+  font-weight: 600;
+  color: #1e8e5a;
+}
+
+.fl-select {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #0e7c86;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fl-wait {
+  margin: 60px 26px;
+  text-align: center;
+  color: #6b7686;
+}
+
+.fl-sum {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  left: 22px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #0b2a3f;
+  color: #ffffff;
+  font-size: 12.5px;
+  animation: ss-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.fl-sum div {
+  flex: 1;
+}
+
+.fl-sum b {
+  display: block;
+  font-size: 15px;
+}
+
+.fl-sum em {
+  font-style: normal;
+  color: #8fe3c0;
+}
