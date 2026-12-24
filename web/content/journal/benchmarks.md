@@ -13,7 +13,7 @@ Each task starts Sid with a new, empty data folder. Sid types the task into its 
 
 ## How a score is reached
 
-A score is Sid's best result per task. A failed task may be run again, the judge's verdict is checked by hand against the pages, and a task that can no longer be done is left out. The [benchmarks page](/benchmarks/) shows each score beside the number of tasks judged.
+A score is the best result Sid has recorded on a test. A failed task may be run again, the judge's verdict is checked by hand against the pages, and a task that can no longer be done, or that ended waiting for a person, is left out. The [benchmarks page](/benchmarks/) shows each score beside the number of tasks judged.
 
 > [!NOTE] Every run so far covers part of a test, so these scores are not directly comparable with full-set scores. A full run of one build is still to come.
 

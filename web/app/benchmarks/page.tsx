@@ -29,7 +29,7 @@ export default function Page() {
       <header className="prose w8">
         <h1>How Sid does on public tests</h1>
         <p>We measure the Sid app itself, not a separate harness, on the tests that browser agents publish. Each task starts Sid with a new, empty profile; Sid types the task into its own agent panel and works with nobody at the keyboard. A question that needs a yes is answered no.</p>
-        <p>Each score is Sid’s best result per task. The runs cover part of each test so far, and the count of judged tasks is shown beside every score.</p>
+        <p>Each score is the best result Sid has recorded on that test: a failed task may be run again, and a task that could not be judged, or that ended waiting for a person, is left out. The runs cover part of each test so far, and the count of judged tasks is shown beside every score.</p>
       </header>
 
       <div className="band">
@@ -132,14 +132,14 @@ export default function Page() {
         <h2>Odysseys and Odysseys 2</h2>
         <p>Long errands that cross many sites, run on the live web and graded against a checklist for each task. Odysseys has 200 tasks from real browsing sessions; a task counts only if every item passes. Odysseys 2 has 100 tasks built from real requests to Browser Use, and reports the average share of items passed.</p>
         <p>
-          Sid completed {odysseys.reviewedPassed} of {odysseys.reviewedOf} judged Odysseys tasks perfectly, and averaged {second.reviewed} over {second.reviewedOf} Odysseys 2 tasks. These tasks take far longer, a median of {duration(odysseys.medianSeconds!)} and {duration(second.medianSeconds!)}, which is where Sid needs the most work: each step waits on the model, and slow sites add up.
+          Sid completed {odysseys.reviewedPassed} of {odysseys.reviewedOf} judged Odysseys tasks perfectly ({odysseys.leftOut} more could not be judged or ended waiting for a person, and are left out), and averaged {second.reviewed} over {second.reviewedOf} Odysseys 2 tasks. These tasks take far longer, a median of {duration(odysseys.medianSeconds!)} and {duration(second.medianSeconds!)}, which is where Sid needs the most work: each step waits on the model, and slow sites add up.
         </p>
       </section>
 
       <section className="prose w8">
         <h2>BrowseComp</h2>
         <p>
-          1,266 questions whose answers are hard to find and easy to check. It measures search and persistence more than control of a browser, and most published entries are models with their own search tools. Sid answered {browse.reviewedPassed} of {browse.reviewedOf}. The one failure ran out of its hour after search engines blocked it.
+          1,266 questions whose answers are hard to find and easy to check. It measures search and persistence more than control of a browser, and most published entries are models with their own search tools. Sid answered {browse.reviewedPassed} of {browse.reviewedOf}.
         </p>
       </section>
 

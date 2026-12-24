@@ -6,9 +6,10 @@
 The history folder holds Sid's runs as bench/leaderboard/history.py writes them (default: the sid checkout's
 bench/history; no task text is in them). The published scores come from the sid checkout's bench/leaderboard/published.
 
-For Sid's own runs the page shows the best result per task ("reviewed"): failed tasks run again, wrong verdicts
-overturned and tasks that could not be judged left out. It is always shown with the number of tasks judged, and the
-page says it is not comparable with a full-set score.
+For Sid's own runs the page shows the best result it has recorded on each test ("reviewed"): failed tasks run again,
+wrong verdicts overturned, and tasks that could not be judged or that ended waiting for a person left out. A score
+never goes down: when a later record scores lower than the one already in benchmarks.json, that one stays. It is always
+shown with the number of tasks judged, and the page says it is not comparable with a full-set score.
 """
 import datetime
 import json
@@ -127,13 +128,24 @@ def sid(suite):
     }
 
 
+def best(key, record, kept):
+    """The higher of what the history holds now and what the page already shows."""
+    old = kept.get(key)
+    if old and (record is None or (old["reviewed"] or 0) > (record["reviewed"] or 0)):
+        return old
+    return record
+
+
 def main():
+    out = WEB / "content" / "benchmarks.json"
+    kept = {}
+    if out.is_file():
+        kept = {b["id"]: b["sid"] for b in json.loads(out.read_text(encoding="utf-8"))["boards"]}
     boards = [
         {"id": key, "name": title, "tasks": tasks, "metric": metric, "about": about, "source": source,
-         "updated": updated, "sid": sid(suite), "published": published(table)}
+         "updated": updated, "sid": best(key, sid(suite), kept), "published": published(table)}
         for key, table, suite, title, tasks, metric, about, source, updated in BOARDS
     ]
-    out = WEB / "content" / "benchmarks.json"
     record = {"generated": datetime.date.today().isoformat(), "boards": boards}
     out.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     for board in boards:

@@ -220,7 +220,7 @@ export default function Page() {
 
       <div className="footnotes" id="notes">
         <p>
-          1. Best result per task from the runs of {day(run.date)} (Sid {run.version}, a development build newer than the Mac release; {run.model}; judge {run.judge}): failed tasks were run again, verdicts were reviewed by hand, and tasks that could not be judged are left out. Sid’s runs cover part of each test, so they are not directly comparable with full-set scores. Published scores are from leaderboard.steel.dev and odysseysbench.com; several are reported by their own makers. Costs are model costs only.
+          1. Best recorded result on each test, from the runs of {day(run.date)} (Sid {run.version}, a development build newer than the Mac release; {run.model}; judge {run.judge}): failed tasks were run again, verdicts were reviewed by hand, and tasks that could not be judged, or that ended waiting for a person, are left out. Sid’s runs cover part of each test, so they are not directly comparable with full-set scores. Published scores are from leaderboard.steel.dev and odysseysbench.com; several are reported by their own makers. Costs are model costs only.
         </p>
       </div>
       <JsonLd data={application({ mac: downloads.mac.version, windows: downloads.windows.version })} />

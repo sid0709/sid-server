@@ -54,7 +54,8 @@ The Sid mark and the site's icon come from the Sid repository: after they change
 ## Benchmarks and downloads
 
 `python scripts/benchmarks.py` writes `content/benchmarks.json` from the Sid checkout's `bench/history` and published
-tables. A score on the site is Sid's best result per task and is always shown with the number of tasks judged.
+tables. A score on the site is the best Sid has recorded on that test (a later, lower record does not replace it) and is always shown
+with the number of tasks judged.
 
 `content/downloads.json` is what the download page shows until the server's `latest.json` and `latest-windows.json`
 answer. The Mac release is uploaded by `deploy/vps/upload-release.sh`; the Windows zip by
