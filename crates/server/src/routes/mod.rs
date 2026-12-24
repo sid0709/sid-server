@@ -93,6 +93,11 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/account", get(accounts::show))
         .route("/v1/account/password", post(accounts::change_password))
         .route(
+            "/v1/account/key-copy",
+            put(accounts::store_key_copy).delete(accounts::delete_key_copy),
+        )
+        .route("/v1/account/key-copy/take", post(accounts::take_key_copy))
+        .route(
             "/v1/account/recovery-key",
             post(accounts::rotate_recovery_key),
         )
@@ -247,5 +252,6 @@ async fn info(axum::extract::State(state): axum::extract::State<AppState>) -> Js
         "collections": COLLECTIONS,
         "push": state.push.kinds().iter().map(|kind| kind.name()).collect::<Vec<_>>(),
         "providers": state.providers.names(),
+        "key_copies": state.key_copies.is_some(),
     }))
 }

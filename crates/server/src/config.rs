@@ -70,6 +70,9 @@ pub struct Config {
     pub database: DatabaseLocation,
     /// The Ed25519 seed that signs access tokens.
     pub token_seed: Zeroizing<[u8; 32]>,
+    /// Whether accounts may keep a copy of their key here, so that new devices need only the sign-in
+    /// (`docs/federated-sign-in.md` 4.12).
+    pub key_copies: bool,
     /// The public address of the service, for links in mail.
     pub public_url: String,
     pub quota_bytes: u64,
@@ -240,6 +243,7 @@ impl Config {
             bind,
             database,
             token_seed: Zeroizing::new(seed),
+            key_copies: flag("SID_KEY_COPIES", true)?,
             public_url: text("SID_PUBLIC_URL")
                 .unwrap_or_else(|| "http://localhost:8787".into())
                 .trim_end_matches('/')

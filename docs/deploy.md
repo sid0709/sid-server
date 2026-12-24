@@ -46,7 +46,8 @@ Everything comes from the environment. A value that is wrong stops the start wit
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SID_TOKEN_SEED` | none, required | Base64 of 32 bytes: the Ed25519 seed that signs access tokens. Made by `sid-server keygen`. |
+| `SID_TOKEN_SEED` | none, required | Base64 of 32 bytes: the Ed25519 seed that signs access tokens. Made by `sid-server keygen`. Also seals the key copies (`SID_KEY_COPIES`): changing it leaves them unreadable, and new devices then need approval. |
+| `SID_KEY_COPIES` | on | Whether an account may keep a copy of its key on the server, so that a new device needs only the sign-in (end-to-end encryption off, `protocol.md` 14.9). |
 | `SID_BIND` | `127.0.0.1:8787` | Address and port to listen on. |
 | `SID_DATABASE_URL` | `sqlite://sid.db` | `sqlite:///absolute/path.db`, `sqlite://relative.db`, a bare path, or `sqlite::memory:` (tests only). |
 | `SID_PUBLIC_URL` | `http://localhost:8787` | The address people reach it by; used in mailed links. |

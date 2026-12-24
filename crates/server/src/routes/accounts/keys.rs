@@ -22,7 +22,7 @@ use crate::{
         accounts::{self, AccountRow, Recovery},
         devices,
         identities::{self, IdentityRow},
-        joins, records,
+        joins, key_copies, records,
     },
     util::{encode, random_id},
     validate::{self, WRAPPED_KEY_LEN},
@@ -284,6 +284,8 @@ pub async fn reset_keys(
             records::wipe_all(&tx, &account_id)?;
             tx.execute("DELETE FROM inbox WHERE account_id = ?1", [&account_id])?;
             joins::delete_of_account(&tx, &account_id)?;
+            // The kept copy is of the key that goes.
+            key_copies::delete(&tx, &account_id)?;
             accounts::set_keys(&tx, &account_id, &recovery, &ak_check)?;
             devices::enroll(&tx, &device, Some(&proof))?;
             tx.commit()?;
