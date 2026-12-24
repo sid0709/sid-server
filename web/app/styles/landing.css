@@ -164,7 +164,7 @@ body:has(.landing){margin:0;background:#fff;color:var(--ink);font:400 17px/1.6 I
 .landing #expandDemo{display:inline-block}
  .landing #stage.zoom .sw-fit{height:min(68svh,760px);aspect-ratio:auto!important;width:100%;background:#f3e8d2}
  .landing #stage.zoom .sw{left:50%}
- 
+
  .landing #stage.zoom .sw>:not(.sw-panel):not(.sw-pointer){visibility:hidden}
 
 }
@@ -298,5 +298,3 @@ body:has(.landing){margin:0;background:#fff;color:var(--ink);font:400 17px/1.6 I
 .landing [hidden] { display: none !important; }
 .landing #stage .sw { letter-spacing: normal; }
 .landing .lineLink a { text-decoration: underline; }
-
-

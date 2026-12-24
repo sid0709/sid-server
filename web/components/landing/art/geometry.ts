@@ -33,7 +33,7 @@ export function renderEngine(g: CanvasRenderingContext2D,w: number,h: number,pro
  const r=Math.min(.36*h,.20*w), n=29, cx=w/2,cy=h/2
  const smooth=(x: number)=>{x=clamp(x);return x*x*(3-2*x)}
  const move=smooth((progress-.18)/.26),verify=smooth((progress-.56)/.26)
- 
+
  const portal=Math.max(r*1.32,Math.min(w*.45,490)-46)
  // A dotted input and output trace behind the live wireframe.
  g.lineWidth=.8
