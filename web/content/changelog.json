@@ -1,6 +1,102 @@
 {
   "releases": [
     {
+      "version": "2.45.1",
+      "date": "2026-12-24",
+      "summary": "Sid comes to Windows and keeps itself up to date there. The agent works with your files, does parts of a task side by side and needs fewer steps, and a new device has your bookmarks sooner.",
+      "changes": [
+        {
+          "kind": "new",
+          "area": "windows",
+          "title": "Sid runs on Windows and updates itself there",
+          "body": "The setup program from [helpmesid.com](https://helpmesid.com/download/) installs Sid for you alone and needs no administrator. After that Sid updates itself as on the Mac: it downloads a new version in the background and puts it in place when you quit."
+        },
+        {
+          "kind": "improved",
+          "area": "agent",
+          "title": "The agent gets through a task in fewer and shorter steps",
+          "body": "- A whole form is filled in one go, also a form of another site inside the page.\n- Clicks, searches and tabs that were planned together are done together.\n- A wait ends once the page has changed.\n- The model answers at once. For hard tasks, turn on **Think before each step** in **Settings > You and the Agent**: every step then takes longer and costs more. On a Claude or ChatGPT plan, the effort you chose still applies."
+        },
+        {
+          "kind": "new",
+          "area": "agent",
+          "title": "Give the agent files and get files back",
+          "body": "- Add files with the clip under the message field, drop them on the panel or paste them.\n- The agent reads Word, Excel and PowerPoint files, and makes Word and Excel files.\n- A file it makes is a card in the chat: open it, show it in its folder or save it to Downloads.\n- It can take a picture of a whole page, and it has the files its pages download.\n- On a Mac it also reads and makes PDFs. With Python installed, it runs small programs there, closed off from your other files and from the network."
+        },
+        {
+          "kind": "new",
+          "area": "agent",
+          "title": "Parts of a task are worked on side by side, each in its own tab",
+          "body": "When parts of a task do not depend on each other, the agent works on up to 15 at once, or fewer when the computer is short of memory. Their tabs open behind yours and close when the part is done, except a tab you are looking at."
+        },
+        {
+          "kind": "new",
+          "area": "agent",
+          "title": "Continue a stopped task, or speak a new one",
+          "body": "- A chat whose last task was stopped or failed has a **Continue this task** button. The agent goes on from where the task stood.\n- The microphone is next to **Send**, and it works on Windows, too."
+        },
+        {
+          "kind": "improved",
+          "area": "agent",
+          "title": "The agent panel shows a task as one card, with its time and cost",
+          "body": "- Time and cost count on while the task runs and stay with its answer.\n- With an OpenRouter key, the panel shows the money left, and **Settings > You and the Agent** says whether the key works.\n- You can select text by dragging, the chat has a scroll bar, and it stays where you are reading.\n- Pictures open large over the window. Zoom with the wheel and drag to move.\n- New chat, earlier chats and more are behind **⋯**."
+        },
+        {
+          "kind": "fix",
+          "area": "tabs",
+          "title": "On Windows, the page of the tab you pick comes up at once",
+          "body": "The page of the tab before could stay on show for seconds, above all on a fast display while the agent worked."
+        },
+        {
+          "kind": "new",
+          "area": "account",
+          "title": "A new device can start with only your sign-in",
+          "body": "- For a new account made with Google, Sid keeps an encrypted copy of your key, so that a new device syncs as soon as you sign in. Sid says so before sync starts and offers end-to-end encryption instead.\n- Accounts you already have stay end-to-end encrypted.\n- **Settings > Sid Account > Security** turns **End-to-end encryption** on or off. While it is off, Sid, or someone who gets into your account, could read what you sync."
+        },
+        {
+          "kind": "improved",
+          "area": "sync",
+          "title": "Bookmarks, extensions and history arrive sooner on a new device",
+          "body": "- Each shows up as soon as it is there, without waiting for the others.\n- Bookmarks show the icons of their sites, on your other devices as well.\n- Extensions no longer arrive switched off because of how they write their version, and one that is off no longer shows as on with an empty popup."
+        },
+        {
+          "kind": "improved",
+          "area": "privacy",
+          "title": "Your OpenRouter and OpenAI keys are kept in the system’s credential store",
+          "body": "They move to the macOS Keychain or to Windows Credential Manager the first time you start this version. Before, they were in a file in Sid’s folder."
+        },
+        {
+          "kind": "improved",
+          "area": "updates",
+          "title": "With automatic updates on, Sid asks nothing",
+          "body": "**Check** in **Settings > About** downloads the new version and puts it in place when you quit, without a question. Sid also looks for a new version at every start."
+        },
+        {
+          "kind": "fix",
+          "area": "agent",
+          "title": "The agent finishes a sign-in that opens in a window of its own",
+          "body": "The site hears that you are signed in, and the agent goes back to the page it came from."
+        },
+        {
+          "kind": "fix",
+          "area": "window",
+          "title": "On a Mac, a window that vanished from every Space comes back",
+          "body": "macOS could drop Sid’s window while a page opened a menu. Sid now brings it back, and a click on Sid in the Dock shows its windows."
+        },
+        {
+          "kind": "new",
+          "area": "help",
+          "title": "On a Mac, Help > Report a Problem gathers what went wrong into one file",
+          "body": "It puts Sid’s logs, crash records and the state of its windows into a zip in Downloads. Nothing is sent: you look at it and choose who gets it. Your tasks, history, bookmarks, cookies and passwords are left out."
+        },
+        {
+          "kind": "improved",
+          "title": "Smaller changes",
+          "body": "- When you have not chosen a model, DeepSeek Flash drives the agent. A model you chose stays.\n- Sid asks to be your default browser with a card in the corner of the page instead of a bar over it.\n- With the tabs across the top, you can change the icon and the name of the workspace in front.\n- On a Mac, lists on web pages no longer open over your screen while the agent uses them.\n- The list of models shows each one’s prices at a glance."
+        }
+      ]
+    },
+    {
       "version": "2.0.0",
       "date": "2026-12-20",
       "summary": "The first release of Sid 2: tabs that move as you drag them, a guide through macOS permissions, a new start page and toolbar, and Google sign-in that works again.",
