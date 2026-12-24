@@ -11,7 +11,7 @@ import { makeScene } from "./scene";
 import { SCRIPTS } from "./scripts";
 import { opening, type Run, type ShowView, type Stands } from "./view";
 
-export function useDirector(errand: ErrandKey, onEnd?: () => void) {
+export function useDirector(errand: ErrandKey, onEnd?: () => void, landing = false) {
   const [view, setView] = useState<ShowView>(() => opening(errand));
   const [take, setTake] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -34,7 +34,7 @@ export function useDirector(errand: ErrandKey, onEnd?: () => void) {
     if (!node) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        hold.current.onScreen = entry.isIntersecting;
+        hold.current.onScreen = entry.isIntersecting && entry.intersectionRatio >= .24;
         sync();
       },
       { threshold: 0.25 },
@@ -53,7 +53,7 @@ export function useDirector(errand: ErrandKey, onEnd?: () => void) {
 
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ctl: Control = { stopped: false, paused: true, fast: still };
+    const ctl: Control = { stopped: false, paused: true, fast: still, pace: landing ? .59 : 1 };
     control.current = ctl;
     hold.current.taken = false;
     hold.current.user = false;
@@ -63,7 +63,7 @@ export function useDirector(errand: ErrandKey, onEnd?: () => void) {
     for (const node of [sid.current, you.current]) if (node) node.style.opacity = "0";
 
     const kit = makeKit(ctl, { root: () => root.current, sid: () => sid.current, you: () => you.current });
-    const scene = makeScene(kit, errand, setView);
+    const scene = makeScene(kit, errand, setView, landing);
     (async () => {
       try {
         await kit.wait(60);
@@ -80,13 +80,13 @@ export function useDirector(errand: ErrandKey, onEnd?: () => void) {
     return () => {
       ctl.stopped = true;
     };
-  }, [errand, take, sync]);
+  }, [errand, take, sync, landing]);
 
   // The count the panel shows while the run works.
   useEffect(() => {
     const each = ERRANDS[errand].cost / ERRANDS[errand].seconds;
     const timer = setInterval(() => {
-      if (control.current.paused || control.current.stopped) return;
+      if (control.current.paused || control.current.stopped || control.current.fast) return;
       setView((v) => (v.run?.stands === "working" ? { ...v, run: { ...v.run, seconds: v.run.seconds + 1, cost: v.run.cost + each } } : v));
     }, 1000);
     return () => clearInterval(timer);
