@@ -1,0 +1,273 @@
+/* The pages of the form errand: the email thread, the PDF quote and the vendor request form. */
+
+.ml,
+.pdf,
+.vr {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.ml-head,
+.vr-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--ss-line);
+}
+
+.ml-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 340px;
+  height: 36px;
+  margin-left: 24px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: #f4f2ee;
+  color: var(--ss-ink2);
+}
+
+.ml-thread {
+  padding: 28px 48px;
+}
+
+.ml-thread h3 {
+  margin-bottom: 22px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.ml-msg {
+  display: flex;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.ml-msg > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #2f8f83;
+  color: #ffffff;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.ml-msg small {
+  color: var(--ss-ink2);
+}
+
+.ml-msg p {
+  margin-top: 14px;
+}
+
+.ml-total,
+.pdf-sum span {
+  padding: 1px 3px;
+  border-radius: 3px;
+  font-weight: 700;
+  transition: background 0.3s;
+}
+
+.ml-total[data-on],
+.pdf-sum span[data-on] {
+  background: rgba(61, 108, 245, 0.24);
+}
+
+.pdf {
+  background: #52555a;
+}
+
+.pdf-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 24px;
+  height: 44px;
+  padding: 0 20px;
+  background: #35373b;
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.pdf-bar span[data-hot] {
+  margin-left: auto;
+  padding: 3px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.pdf-view {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  padding: 24px 0 0;
+  overflow: hidden;
+}
+
+.pdf-sheet {
+  width: 560px;
+  height: 720px;
+  padding: 56px 60px;
+  background: #ffffff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  animation: ss-rise 0.3s ease-out;
+}
+
+.pdf-sheet h3 {
+  margin-bottom: 8px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.pdf-sheet p {
+  margin-top: 16px;
+}
+
+.pdf-sheet table {
+  width: 100%;
+  margin-top: 18px;
+  border-collapse: collapse;
+}
+
+.pdf-sheet td {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--ss-line);
+}
+
+.pdf-sheet td:last-child {
+  text-align: right;
+}
+
+.pdf-sum td {
+  border-bottom: 2px solid var(--ss-ink);
+  font-weight: 700;
+}
+
+.vr-head span {
+  color: var(--ss-ink2);
+}
+
+.vr-head span[data-on] {
+  color: var(--ss-ink);
+  font-weight: 600;
+}
+
+.vr-body {
+  width: 640px;
+  margin: 0 auto;
+  padding: 34px 0;
+}
+
+.vr-body h3 {
+  margin-bottom: 24px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.vr-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 20px;
+  margin-bottom: 20px;
+}
+
+.vr-body label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vr-input {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #c9ccd3;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.vr-input[data-focus] {
+  border-color: var(--ss-blue);
+  box-shadow: 0 0 0 3px rgba(61, 108, 245, 0.2);
+}
+
+.vr-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 96px;
+  border: 1.5px dashed #c9ccd3;
+  border-radius: 10px;
+  color: var(--ss-ink2);
+  font-weight: 400;
+}
+
+.vr-drop[data-filled] {
+  justify-content: flex-start;
+  padding: 0 18px;
+  border-style: solid;
+  color: var(--ss-ink);
+  animation: ss-rise 0.3s ease-out;
+}
+
+.vr-drop i {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 48px;
+  border-radius: 6px;
+  background: #fdecea;
+  color: #b42318;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.vr-drop span {
+  display: flex;
+  flex-direction: column;
+}
+
+.vr-drop small {
+  color: var(--ss-ink2);
+}
+
+.vr-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.vr-foot span {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid #c9ccd3;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.vr-foot .vr-submit {
+  border-color: #33415c;
+  background: #33415c;
+  color: #ffffff;
+}

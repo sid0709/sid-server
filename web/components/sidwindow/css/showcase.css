@@ -1,0 +1,66 @@
+/* The showcase page around the window: monochrome, in the site's face. */
+
+.sc {
+  color: #111111;
+}
+
+.sc-head {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 72px 24px 32px;
+}
+
+.sc-head h1 {
+  margin: 0;
+  font-size: clamp(36px, 4vw, 52px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.sc-head p {
+  max-width: 66ch;
+  margin: 14px 0 0;
+  color: #666666;
+  font-size: 19px;
+}
+
+.sc-stage {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px 64px;
+}
+
+.sc-errand {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  border-top: 1px solid #eaeaea;
+}
+
+.sc-errand h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.sc-errand blockquote {
+  margin: 8px 0 0;
+  color: #666666;
+}
+
+.sc-errand ol {
+  margin: 20px 0 0;
+  padding-left: 22px;
+}
+
+.sc-errand li {
+  padding: 4px 0;
+}
+
+.sc-errand > p {
+  margin: 16px 0 0;
+  color: #666666;
+  font-size: 15px;
+}

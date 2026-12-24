@@ -1,0 +1,83 @@
+/*
+  What the made-up sites share inside the page card: their colours, their letter icons, and the small animations of
+  what the agent changes.
+*/
+
+.sw-pane {
+  --ss-card: #ffffff;
+  --ss-ink: #15110c;
+  --ss-ink2: #6e665c;
+  --ss-ink3: #9a9186;
+  --ss-line: rgba(21, 17, 12, 0.1);
+  --ss-blue: #3d6cf5;
+  --ss-green: #1e8e5a;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 18px;
+}
+
+.sw-pane :where(h3) {
+  font-family: inherit;
+  text-wrap: wrap;
+}
+
+.sw-pane b,
+.sw-pane strong {
+  font-weight: 600;
+}
+
+.sw-pane img {
+  display: block;
+  max-width: none;
+}
+
+.sw-pane [data-over]:not([data-hot="br-sel"]):not([data-hot="cal-slot"]) {
+  filter: brightness(0.95);
+}
+
+.sw-pane [data-press] {
+  filter: brightness(0.88);
+}
+
+.ss-fav {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  font-family: "SidFigtree", system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.ss-me {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #c2552f;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ss-fade {
+  animation: ss-fade 0.35s ease-out both;
+}
+
+.ss-rise {
+  animation: ss-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ss-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ss-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

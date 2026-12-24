@@ -1,0 +1,259 @@
+/* Under the strip: the toolbar (48 px), the bookmarks (32 px) and the page card (radius 16), with the app's measures. */
+
+/* The plane under the strip, the toolbar and the bookmarks. */
+
+.sw-surface {
+  position: absolute;
+  top: 50px;
+  bottom: 0;
+  left: 0;
+  width: 1024px;
+  background: #faf6ee;
+}
+
+.sw-toolbar {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 1024px;
+  height: 48px;
+  padding: 0 10px 0 12px;
+}
+
+.sw-nav,
+.sw-tool,
+.sw-inner {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: #4e606f;
+}
+
+.sw-nav {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.sw-nav[data-off] {
+  color: #a4b0bc;
+}
+
+.sw-tool {
+  width: 32px;
+  height: 32px;
+  margin-left: -2px;
+  border-radius: 10px;
+}
+
+.sw-tooldiv {
+  margin-left: -2px;
+}
+
+.sw-avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #7952ff;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 11px;
+}
+
+.sw-nav:not([data-off]):hover,
+.sw-tool:hover {
+  background: rgba(21, 17, 12, 0.07);
+}
+
+.sw-address {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  min-width: 0;
+  margin: 0 6px;
+  padding: 0 4px 0 6px;
+  border-radius: 10px;
+  background: rgba(21, 17, 12, 0.055);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.sw-address:hover {
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 0 1px rgba(5, 54, 89, 0.14);
+}
+
+.sw-inner {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+
+.sw-linkbtn {
+  margin-left: -2px;
+}
+
+.sw-url {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin-right: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sw-host {
+  font-weight: 500;
+}
+
+.sw-path {
+  overflow: hidden;
+  color: #445564;
+  text-overflow: ellipsis;
+}
+
+.sw-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-right: -2px;
+  padding: 0 10px 0 4px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.08);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.sw-chip[data-word="Needs you"] {
+  background: rgba(226, 164, 0, 0.16);
+  color: #753f07;
+}
+
+.sw-chip[data-word="Paused"] {
+  background: rgba(21, 17, 12, 0.06);
+  color: #445564;
+}
+
+/* The bookmarks. */
+
+.sw-marks {
+  position: absolute;
+  top: 98px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 1024px;
+  height: 32px;
+  padding: 0 12px 0 14px;
+}
+
+.sw-markrow {
+  display: flex;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.sw-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 6px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.sw-mark:hover {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.sw-mark[data-on] {
+  background: #ffffff;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.sw-folder {
+  padding: 0 6px 0 7px;
+  color: #4e606f;
+}
+
+.sw-all {
+  padding-left: 8px;
+  border-radius: 6px;
+  color: #4e606f;
+}
+
+/* The page card. */
+
+.sw-pane {
+  position: absolute;
+  top: 132px;
+  left: 8px;
+  width: 1016px;
+  height: 760px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(21, 17, 12, 0.05), 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.sw-pagein {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  animation: sw-pagein 0.26s ease-out;
+}
+
+.sw-loading {
+  position: absolute;
+  inset: 0;
+}
+
+.sw-loading i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: #3d6cf5;
+  transform-origin: left;
+  animation: sw-load 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.sw-startcursor {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+}
+
+@keyframes sw-load {
+  from {
+    transform: scaleX(0.05);
+  }
+
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+@keyframes sw-pagein {
+  from {
+    opacity: 0.2;
+  }
+}

@@ -1,35 +1,47 @@
-/* The /account/ page (app/account/page.tsx, components/account/): the explanation beside the form, the cards of each
-   step, the form fields, the recovery key and the device list. */
+/* The /account/ page (app/account/page.tsx, components/account/): a centred column with the heading, the step at
+   hand, the cards of an account, the form fields, the recovery key and the device list. */
 
-.account {
-  padding: 72px 0 96px;
+.signin {
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 88px var(--gutter) 120px;
 }
 
-.account-layout {
+.signin > header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.signin > header svg {
+  margin: 0 auto 16px;
+}
+
+.signin h1 {
+  font-size: 32px;
+  letter-spacing: -0.025em;
+}
+
+.signin > header p {
+  max-width: 420px;
+  margin: 10px auto 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.signin-step {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
-  gap: 56px;
-  align-items: start;
+  justify-items: center;
+  gap: 12px;
+  min-height: 48px;
 }
 
-.account-intro h1 {
-  margin: 10px 0 18px;
-  font-size: clamp(2.2rem, 5vw, 3.4rem);
-  line-height: 1.05;
-}
-
-.account-points {
-  display: grid;
-  gap: 16px;
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--text-muted);
-  line-height: 1.6;
-}
-
-.account-points strong {
-  color: var(--text);
+.signin-note {
+  margin-top: 24px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--softer);
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .account-stack {
@@ -45,7 +57,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-elev);
-  box-shadow: var(--shadow-md);
 }
 
 .account-card h2,
@@ -127,155 +138,6 @@
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: rgba(240, 82, 82, 0.12);
-  color: #f07a7a;
-  font-size: 0.9rem;
-}
-
-[data-theme="light"] .account-error {
   color: #b42323;
-}
-
-.account-note {
-  font-size: 0.86rem;
-}
-
-.account-facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin: 0;
-}
-
-.account-facts dt {
-  font-size: 0.8rem;
-  color: var(--text-subtle);
-}
-
-.account-facts dd {
-  margin: 2px 0 0;
-  font-weight: 600;
-}
-
-.device-list {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.device-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.device-list li > div {
-  display: grid;
-  gap: 2px;
-}
-
-.device-list span {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.device-badge {
-  justify-self: start;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent) !important;
-  font-weight: 600;
-}
-
-.account-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.danger-zone {
-  border-color: rgba(240, 82, 82, 0.35);
-}
-
-.danger-zone > .btn-secondary {
-  justify-self: start;
-}
-
-/* Google's button draws itself in a frame from accounts.google.com, 44 pixels tall once loaded. */
-.google-button {
-  display: grid;
-  gap: 10px;
-}
-
-.google-button-slot {
-  position: relative;
-  min-height: 44px;
-  max-width: 400px;
-}
-
-.google-button-frame {
-  min-height: 44px;
-  max-width: 400px;
-}
-
-/* Stands where Google's button will be while its script, the nonce and its frame load (Google draws the button
-   200 to 400 pixels wide and 44 tall, a pill). */
-.google-button-placeholder {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-muted);
   font-size: 0.9rem;
-  animation: google-wait 1.4s ease-in-out infinite;
-}
-
-@keyframes google-wait {
-  50% {
-    opacity: 0.55;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .google-button-placeholder {
-    animation: none;
-  }
-}
-
-.account-callout {
-  padding: 12px 14px;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  font-size: 0.9rem;
-}
-
-.account-card .account-callout strong {
-  color: var(--text);
-}
-
-.btn-danger {
-  justify-self: start;
-  border: 1px solid rgba(240, 82, 82, 0.5);
-  background: rgba(240, 82, 82, 0.14);
-  color: #f07a7a;
-}
-
-[data-theme="light"] .btn-danger {
-  color: #b42323;
-}
-
-@media (max-width: 900px) {
-  .account-layout {
-    grid-template-columns: 1fr;
-    gap: 36px;
-  }
 }

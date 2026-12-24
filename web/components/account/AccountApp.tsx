@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { explain } from "../../lib/account/api";
 import { saved } from "../../lib/account/flows";
 import { signInWithGoogle } from "../../lib/account/provider";
@@ -17,7 +17,8 @@ type View =
 // The /account/ page's steps: Continue with Google, the offer to create the account when Google's has none, then the
 // account. A Sid account signs in only with a provider, and for now only with Google: there is no email and password
 // form (the owner's rule, 2026-12-15).
-export default function AccountApp() {
+/** `intro` and `note` stand around the steps of signing in; a signed-in person sees their account instead. */
+export default function AccountApp({ intro, note }: { intro: ReactNode; note: ReactNode }) {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [error, setError] = useState("");
 
@@ -37,37 +38,47 @@ export default function AccountApp() {
     }
   }, []);
 
+  const signingIn = (step: ReactNode) => (
+    <>
+      {intro}
+      {step}
+      {note}
+    </>
+  );
+
   switch (view.kind) {
     case "loading":
-      return <div className="account-card" aria-busy="true" />;
+      return signingIn(<div className="signin-step" aria-busy="true" />);
     case "start":
-      return (
-        <div className="account-stack">
-          <div className="account-card">
-            <h2>Continue with Google</h2>
-            <p>
-              Google says who you are; your Sid apps keep the keys. The website never sees them, and your synced data
-              stays end-to-end encrypted.
+      return signingIn(
+        <div className="signin-step">
+          <GoogleButton onToken={google} />
+          {error && (
+            <p className="account-error" role="alert">
+              {error}
             </p>
-            <GoogleButton onToken={google} />
-            {error && (
-              <p className="account-error" role="alert">
-                {error}
-              </p>
-            )}
-          </div>
-        </div>
+          )}
+        </div>,
       );
     case "google-sign-up":
-      return (
+      return signingIn(
         <GoogleSignUp
           ticket={view.ticket}
           email={view.email}
           onMade={() => setView({ kind: "account" })}
           onCancel={() => setView({ kind: "start" })}
-        />
+        />,
       );
     case "account":
-      return <AccountPanel onSignedOut={signedOut} />;
+      return (
+        <>
+          <header>
+            <h1>Your Sid account</h1>
+          </header>
+          <div className="account-stack">
+            <AccountPanel onSignedOut={signedOut} />
+          </div>
+        </>
+      );
   }
 }

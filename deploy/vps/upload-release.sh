@@ -16,7 +16,8 @@
 # notarized in latest.json.
 #
 # A release may carry Windows files too (sid's packaging/release-mac.sh --windows): those SHA256SUMS lists go up with
-# the Mac's, and the Windows app updates from them. latest.json still describes the Mac disk image.
+# the Mac's, and the Windows app updates from them. latest.json still describes the Mac disk image; latest-windows.json
+# describes the Windows setup program, for the website.
 set -euo pipefail
 
 check=0
@@ -35,7 +36,8 @@ host=$(awk -F' *= *' '$1=="VPS_IP"{gsub(/["'\'' \r]/,"",$2); print $2}' "$env_fi
 login="${SID_VPS_USER:-acorn}@$host"
 remote=/var/www/helpmesid.com/downloads
 files=(SID-macos-arm64.zip SID-macos-arm64.dmg)
-windows_files=(SID-windows-x86_64.zip SID-windows-x86_64.msi SID-windows-arm64.zip SID-windows-arm64.msi)
+windows_files=(SID-windows-x86_64.zip SID-windows-x86_64-setup.exe SID-windows-x86_64.msi
+  SID-windows-arm64.zip SID-windows-arm64-setup.exe SID-windows-arm64.msi)
 
 socket=$(mktemp -u /tmp/sidup.XXXXXX)
 opts=(-i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o ControlMaster=auto
@@ -93,6 +95,14 @@ latest=$(mktemp)
 printf '{\n  "version": "%s",\n  "file": "SID-macos-arm64.dmg",\n  "size": %s,\n  "sha256": "%s",\n  "date": "%s",\n  "notarized": %s\n}\n' \
   "$version" "$size" "$sha" "$(date -u +%F)" "$notarized" >"$latest"
 scp "${opts[@]}" "$latest" "$login:$remote/latest.json"
+# What the website's Windows button offers, when the release has a setup program.
+setup=$dist/SID-windows-x86_64-setup.exe
+if [[ -f $setup ]]; then
+  setup_sha=$(awk '$2=="SID-windows-x86_64-setup.exe" || $2=="*SID-windows-x86_64-setup.exe" {print $1}' "$dist/SHA256SUMS")
+  printf '{\n  "version": "%s",\n  "file": "SID-windows-x86_64-setup.exe",\n  "size": %s,\n  "sha256": "%s",\n  "date": "%s"\n}\n' \
+    "$version" "$(wc -c <"$setup" | tr -d ' ')" "$setup_sha" "$(date -u +%F)" >"$latest"
+  scp "${opts[@]}" "$latest" "$login:$remote/latest-windows.json"
+fi
 # shellcheck disable=SC2029
 ssh "${opts[@]}" "$login" "chmod 644 $remote/*"
 rm -f "$latest"

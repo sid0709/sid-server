@@ -1,12 +1,13 @@
+import Link from "next/link";
+
 export default function NotFound() {
   return (
-    <main className="not-found">
-      <p className="eyebrow">404</p>
-      <h1>This tab does not exist.</h1>
-      <p className="section-lead">The page you asked for is not here. The home page is.</p>
-      <a className="btn btn-primary" href="/">
+    <main id="main-content" className="not-found">
+      <h1>Page not found</h1>
+      <p className="lead">There is nothing at this address.</p>
+      <Link className="btn btn-solid" href="/">
         Back to Sid
-      </a>
+      </Link>
     </main>
   );
 }

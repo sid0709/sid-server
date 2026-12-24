@@ -1,0 +1,263 @@
+/*
+  The strip of tabs (50 px) of the app's default layout, on the warm frame of the first space.
+*/
+
+/* The strip of tabs. */
+
+.sw-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 1024px;
+  height: 50px;
+  padding: 4px 8px 0 0;
+}
+
+.sw-lights {
+  position: relative;
+  flex: none;
+  width: 78px;
+  height: 14px;
+}
+
+.sw-lights i {
+  position: absolute;
+  top: 1px;
+  left: 16px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+}
+
+.sw-lights i:nth-child(2) {
+  left: 36px;
+  background: #febc2e;
+}
+
+.sw-lights i:nth-child(3) {
+  left: 56px;
+  background: #28c840;
+}
+
+.sw-actions {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(21, 17, 12, 0.06);
+}
+
+.sw-spaces {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(21, 17, 12, 0.07);
+}
+
+.sw-space {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.08);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.sw-spacemark {
+  display: inline-flex;
+  color: #9a6a00;
+}
+
+.sw-addspace {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 28px;
+  color: #4e606f;
+}
+
+.sw-div,
+.sw-tooldiv {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 9px;
+}
+
+.sw-div i,
+.sw-tooldiv i {
+  width: 1px;
+  height: 18px;
+  background: rgba(21, 17, 12, 0.13);
+}
+
+.sw-tabs {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: flex-end;
+  gap: 2px;
+  height: 100%;
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.sw-tab {
+  position: relative;
+  flex: none;
+  height: 40px;
+  border-radius: 7px 7px 0 0;
+  transition: width 0.26s cubic-bezier(0.24, 1, 0.4, 1);
+  animation: sw-tabin 0.26s cubic-bezier(0.24, 1, 0.4, 1);
+}
+
+.sw-tab[data-on] {
+  background: #faf6ee;
+}
+
+.sw-tab[data-on]::before,
+.sw-tab[data-on]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 7px;
+  height: 7px;
+}
+
+.sw-tab[data-on]::before {
+  left: -7px;
+  background: radial-gradient(circle at 0 0, transparent 6.5px, #faf6ee 7px);
+}
+
+.sw-tab[data-on]::after {
+  right: -7px;
+  background: radial-gradient(circle at 100% 0, transparent 6.5px, #faf6ee 7px);
+}
+
+.sw-tab[data-tick]::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 14px;
+  left: -2px;
+  width: 1px;
+  background: rgba(21, 17, 12, 0.17);
+}
+
+.sw-wash {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  bottom: 6px;
+  left: 3px;
+  border-radius: 6px;
+}
+
+.sw-tab:hover .sw-wash,
+.sw-tab[data-over] .sw-wash {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.sw-tabin {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 3px 12px;
+  overflow: hidden;
+}
+
+.sw-tab[data-on] .sw-tabin {
+  padding-right: 30px;
+}
+
+.sw-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-tab[data-on] .sw-title {
+  font-weight: 600;
+}
+
+.sw-x {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  color: #4e606f;
+  opacity: 0;
+}
+
+.sw-tab[data-on] .sw-x,
+.sw-tab:hover .sw-x {
+  opacity: 1;
+}
+
+.sw-blank {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #4e606f;
+  border-radius: 50%;
+}
+
+.sw-spin {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(5, 54, 89, 0.16);
+  border-top-color: #3d6cf5;
+  border-radius: 50%;
+  animation: sw-turn 0.8s linear infinite;
+}
+
+.sw-newtab {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 2px 0 0 -12px;
+  border-radius: 6px;
+  color: #4e606f;
+}
+
+@keyframes sw-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes sw-tabin {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

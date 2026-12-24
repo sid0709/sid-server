@@ -1,0 +1,136 @@
+/*
+  The content pages: a centred or left-aligned opening, columns of prose (720 to 900 wide), wider bands for the
+  diagrams and tables, and the plain table used all over.
+*/
+
+/* Openings. */
+.hero { max-width: 808px; margin: 0 auto; padding: 80px var(--gutter) 0; text-align: center; }
+.hero .date { font-size: 14px; color: var(--muted); margin-bottom: 14px; }
+.hero .lead { margin: 18px auto 0; }
+.hero .row { justify-content: center; margin-top: 28px; }
+.head { padding: 72px 0 40px; }
+.head .lead { margin-top: 14px; }
+
+/* Columns. */
+.prose { max-width: 768px; margin: 0 auto; padding: 72px var(--gutter) 0; }
+.prose.w8 { max-width: 848px; }
+.prose.w9 { max-width: 948px; }
+.prose.first { padding-top: 40px; }
+.prose p + p { margin-top: 18px; }
+.prose h2 + p { margin-top: 14px; }
+.prose h3 { margin: 34px 0 6px; }
+.prose ul, .prose ol { margin: 10px 0 0; padding-left: 20px; }
+.long { font-size: 18px; line-height: 1.7; }
+.long .prose { padding-top: 80px; }
+.long .prose.first { padding-top: 40px; }
+.long .prose h2 { font-size: 32px; }
+.band { max-width: 1136px; margin: 0 auto; padding: 36px var(--gutter) 0; }
+.band.gap { padding-top: 72px; }
+.band > h2, .band > .sub { text-align: center; }
+.band > .sub { max-width: 62ch; margin: 6px auto 26px; color: var(--muted); }
+.band-link { margin-top: 14px; text-align: center; font-size: 16px; font-weight: 600; }
+.end { padding-bottom: 88px; }
+
+/* The summary box under the opening. */
+.summary { margin-top: 36px; padding: 24px 26px; border: 1px solid var(--line); border-radius: 14px; font-size: 16.5px; }
+.summary strong { display: block; }
+.summary ul { margin-top: 8px; }
+
+/* Tables. */
+.table-wrap { overflow-x: auto; margin-top: 18px; }
+.table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.table th, .table td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); }
+.table thead th { border-bottom-color: var(--line-strong); color: var(--muted); font-size: 13px; }
+.table.min-560 { min-width: 560px; }
+.table.min-760 { min-width: 760px; }
+
+/* Footnotes. */
+.footnotes { max-width: 768px; margin: 0 auto; padding: 64px var(--gutter) 80px; color: var(--muted); font-size: 13.5px; }
+.footnotes.w8 { max-width: 848px; }
+.footnotes > :first-child { padding-top: 20px; border-top: 1px solid var(--line); }
+.footnotes p + p { margin-top: 8px; }
+
+/* The browser picture on the overview. */
+.window { max-width: 1168px; margin: 56px auto 0; padding: 0 var(--gutter); }
+.window figcaption { margin-top: 12px; color: var(--muted); font-size: 14px; text-align: center; }
+
+/* Benchmarks: the published scores as bars, and every judged task as a square. */
+.bars { margin-top: 26px; font-size: 15px; }
+.bar { display: flex; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.bar span:first-child { flex: 0 1 250px; min-width: 110px; }
+.bar i { flex: 1 1 100px; height: 10px; border-radius: 2px; background: var(--soft); overflow: hidden; }
+.bar i b { display: block; height: 10px; background: var(--line-strong); }
+.bar span:last-child { flex: 0 0 64px; text-align: right; }
+.bar.own { font-weight: 700; }
+.bar.own i b { background: var(--fg); }
+.caption { margin-top: 10px; color: var(--muted); font-size: 13.5px; }
+.sites { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 40px; margin: 20px 0 0; padding: 0; list-style: none; font-size: 14.5px; }
+.sites li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.sites li > span:first-child { flex: 0 0 140px; }
+.squares { display: flex; flex: 1 1 60px; flex-wrap: wrap; gap: 3px; }
+.squares i { width: 10px; height: 10px; border-radius: 2px; background: var(--fg); }
+
+/* The comparison: eight browsers, the feature column held while the rest scrolls sideways. */
+.compare { max-width: 1288px; margin: 0 auto; padding: 0 var(--gutter) 48px; }
+.compare h2 { font-size: 24px; }
+.compare .table { min-width: 1120px; table-layout: fixed; font-size: 13.5px; }
+.compare .table th, .compare .table td { padding: 12px 10px; line-height: 1.45; }
+.compare .table thead th { border-bottom-color: var(--fg); color: var(--fg); font-size: 13.5px; }
+.compare .table thead th:first-child { width: 200px; }
+.compare .table tbody th { position: sticky; left: 0; padding-left: 0; background: var(--bg); }
+.compare .table .own { background: var(--soft); }
+.compare b { font-weight: 600; white-space: nowrap; }
+.compare b.off { color: var(--muted); font-weight: 500; }
+.compare td span { display: block; color: var(--muted); font-size: 12.5px; }
+
+/* Field notes and articles. */
+.notes { margin: 0; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+.notes a { display: flex; flex-wrap: wrap; gap: 8px 32px; padding: 26px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+.notes a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.notes .small { flex: 0 0 150px; }
+.notes a > span:last-child { flex: 1 1 420px; }
+.notes strong { display: block; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+.notes .dek { display: block; color: var(--muted); }
+.article > header { padding-top: 72px; padding-bottom: 32px; border-bottom: 1px solid var(--line); }
+.article h1 { max-width: 20ch; margin-top: 14px; font-size: clamp(32px, 4vw, 48px); }
+.article header .lead { margin-top: 16px; }
+.article header .small + h1 + .lead + .small { margin-top: 14px; }
+.reader { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; align-items: flex-start; gap: 48px; padding-top: 40px; padding-bottom: 80px; }
+.body { flex: 1 1 560px; min-width: 0; max-width: 660px; font-size: 17.5px; line-height: 1.75; }
+.body h2 { margin: 40px 0 12px; font-size: 26px; }
+.body p + p, .body ul, .body .table-wrap, .body .code { margin-top: 16px; }
+.body ul { padding-left: 20px; }
+.body blockquote, .callout { margin: 24px 0 0; padding: 16px 18px; border-radius: 12px; background: var(--softer); font-weight: 600; }
+.body .poses { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; padding: 0; list-style: none; }
+.code { position: relative; }
+.code pre, .command { margin: 0; padding: 20px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--softer); font: 14.5px/1.8 var(--font-mono); white-space: pre-wrap; }
+.code .copy { position: absolute; top: 10px; right: 10px; min-height: 30px; padding: 0 10px; font-size: 12px; }
+.toc { flex: 0 0 200px; display: flex; flex-direction: column; font-size: 14px; line-height: 2.2; color: var(--muted); }
+.toc strong { color: var(--fg); }
+.toc a { text-decoration: none; }
+.toc a.on, .toc a:hover { color: var(--fg); }
+
+/* Developers and download. */
+.split { display: flex; flex-wrap: wrap; gap: 16px 48px; padding-top: 40px; padding-bottom: 40px; border-top: 1px solid var(--line); }
+.split > div { flex: 1 1 300px; }
+.split h2 { font-size: 22px; }
+.split p { margin-top: 6px; color: var(--muted); font-size: 15px; }
+.split .command { flex: 2 1 520px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 40px; padding-top: 56px; padding-bottom: 80px; border-top: 1px solid var(--line); font-size: 15.5px; }
+.facts strong { display: block; font-size: 17px; }
+.facts span { color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px; }
+.card { padding: 32px; border: 1px solid var(--line); border-radius: 16px; }
+.card.mine { border-color: var(--fg); }
+.card h2 { font-size: 26px; }
+.card p { margin-top: 8px; font-size: 15px; }
+.card .btn { min-height: 48px; margin-top: 12px; font-size: 16px; }
+.card ol { margin: 22px 0 0; padding-left: 20px; font-size: 15px; }
+.card details { margin-top: 18px; color: var(--muted); font-size: 13.5px; }
+.card code { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.under { margin-top: 20px; color: var(--muted); font-size: 14px; }
+.more { padding-top: 56px; padding-bottom: 80px; border-top: 1px solid var(--line); }
+.more ul { margin: 14px 0 0; padding-left: 20px; font-size: 16px; line-height: 2; }
+
+.not-found { max-width: 640px; margin: 0 auto; padding: 120px var(--gutter); text-align: center; }
+.not-found .lead { margin: 12px auto 28px; }

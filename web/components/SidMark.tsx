@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { SID_MARK_PATH, SID_MARK_VIEWBOX } from "./preview/data/sid-mark";
+import { SID_MARK_PATH, SID_MARK_VIEWBOX } from "./sid-mark";
 
 export function SidMark({ width, color = "currentColor", style }: { width: number; color?: string; style?: CSSProperties }) {
   return (

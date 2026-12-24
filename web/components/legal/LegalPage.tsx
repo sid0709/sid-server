@@ -1,6 +1,4 @@
 import type { ReactNode } from "react";
-import Footer from "../sections/Footer";
-import LegalHeader from "./LegalHeader";
 
 type Props = {
   title: string;
@@ -17,10 +15,6 @@ type Props = {
 export default function LegalPage({ title, lead, updated, toc, children }: Props) {
   return (
     <>
-      <a className="skip-link" href="#main-content">
-        Skip to content
-      </a>
-      <LegalHeader />
       <main id="main-content" className="legal">
         <div className="container">
           <div className="legal-head">
@@ -46,7 +40,6 @@ export default function LegalPage({ title, lead, updated, toc, children }: Props
           </div>
         </div>
       </main>
-      <Footer />
     </>
   );
 }

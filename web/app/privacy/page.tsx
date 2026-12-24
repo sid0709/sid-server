@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
+import { pageMeta } from "../../lib/seo";
 import LegalPage, { Part } from "../../components/legal/LegalPage";
 
 const title = "Privacy policy";
 const description = "What Sid, Sid accounts and this website keep about you, and what they cannot see.";
 
-export const metadata: Metadata = {
-  title: `${title} — Sid`,
-  description,
-  alternates: { canonical: "/privacy/" },
-  openGraph: { title: `${title} — Sid`, description, url: "/privacy/", siteName: "Sid", type: "website" },
-};
+export const metadata: Metadata = pageMeta({ title, description, path: "/privacy/" });
 
 // The parts in page order; the list beside the text is made from them.
 const parts = {

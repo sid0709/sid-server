@@ -1,0 +1,31 @@
+/* The top bar and the footer of every page (components/site/SiteNav.tsx, SiteFooter.tsx). */
+
+.nav { border-bottom: 1px solid var(--line); }
+.nav-in { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 1168px; margin: 0 auto; padding: 8px var(--gutter); }
+.brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: 20px; font-size: 18px; font-weight: 700; text-decoration: none; }
+.nav-links { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.nav-links a, .nav-sign { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--muted); font-size: 15px; text-decoration: none; }
+.nav-links a[aria-current="page"], .nav-sign[aria-current="page"], .nav-links a:hover, .nav-sign:hover { color: var(--fg); }
+.nav-end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.menu-btn { display: none; }
+
+@media (max-width: 860px) {
+  .brand { margin-right: 0; }
+  .nav-links { display: none; order: 3; flex-basis: 100%; flex-direction: column; }
+  .nav.open .nav-links { display: flex; }
+  .menu-btn { display: inline-flex; align-items: center; }
+}
+
+.foot { border-top: 1px solid var(--line); font-size: 14.5px; }
+.foot > .wrap { padding-top: 56px; padding-bottom: 40px; }
+.foot-in { display: flex; flex-wrap: wrap; gap: 32px 72px; }
+.foot-brand { flex: 1 1 260px; }
+.foot-brand .brand { min-height: 0; margin: 0; }
+.foot-brand p { max-width: 32ch; margin-top: 10px; color: var(--muted); }
+.foot nav { display: flex; flex-direction: column; gap: 8px; min-width: 140px; }
+.foot nav a { color: var(--muted); text-decoration: none; }
+.foot nav a:hover { color: var(--fg); text-decoration: underline; }
+.foot-note { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.footer-status { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.footer-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
+.footer-status[data-state="online"] i { background: #2e8b57; }

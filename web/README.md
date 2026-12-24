@@ -2,12 +2,12 @@
 
 The public page of https://helpmesid.com: Next.js (App Router), exported as static files (`output: "export"`),
 so the server only needs nginx. Fonts are bundled from npm (`@fontsource-variable/*`), there is no analytics and no
-request leaves the origin; the only call is `GET /v1/info` to the sync service on the same host, which fills the
-"Sync" card and the footer status.
+request leaves the origin; the only calls are `GET /v1/info` to the sync service (the footer status) and the two
+`latest*.json` files under `/downloads/`.
 
 ```sh
 npm ci
-npm run dev          # http://localhost:3000 (the sync card says "not reachable" without a service on /v1/info)
+npm run dev          # http://localhost:3000
 npm run build        # writes the site to out/
 npm run typecheck
 ```
@@ -19,40 +19,47 @@ VPS (see `docs/deploy-vps.md`). Nothing here needs a database.
 
 | Path | Holds |
 |---|---|
-| `app/layout.tsx`, `app/page.tsx` | document shell (metadata, theme boot script) and the order of the sections |
-| `app/account/`, `components/account/`, `lib/account/` | the account page (`/account/`): create an account, sign in, recovery key, devices, sign out, delete |
+| `app/layout.tsx` | document shell: metadata, menu, footer, structured data |
+| `app/page.tsx`, `app/{showcase,benchmarks,compare,security,developers,download}/` | one folder per page of the menu; `/security/` is privacy and sync |
+| `app/journal/`, `content/journal/` | the field notes: one Markdown file each, which also enters the sitemap and gets a share picture |
+| `app/account/`, `components/account/`, `lib/account/` | the account page (`/account/`): sign in, recovery key, devices, sign out, delete |
 | `public/sid-account/` | Sid's account key code as WebAssembly (`sid-account.wasm`, built from the Sid repository), the worker that runs it, and `BUILD.json` |
-| `app/privacy/`, `app/terms/` | the privacy policy (`/privacy/`) and the terms of service (`/terms/`), linked from the footer |
-| `app/styles/` | the stylesheet, split by area (tokens, hero, demo, sections, legal, responsive, ...) and imported by `globals.css` |
-| `components/hero/` | the hero: headline, pitch, background, and the live preview under them |
-| `components/sections/` | one file per page section |
-| `components/legal/` | the frame the policy pages share (header, list of parts, footer) |
-| `components/preview/` | the live previews of Sid for Mac (`mac/`) and iPhone (`phone/`) shown in the hero and the iPhone section, their sample pages and written answers (`demo.ts`) |
-| `lib/` | small helpers: theme, reduced motion, the `/v1/info` hook, CSS variable helper |
-
-Server components must not import `lib/motion.ts` (a client hook); `lib/css.ts` is the pure helper both sides use.
+| `app/privacy/`, `app/terms/`, `app/changelog/` | the policies and the changelog, linked from the footer |
+| `app/robots.ts`, `app/sitemap.ts`, `app/og/` | what search engines and link previews read |
+| `app/styles/` | the stylesheet, split by area and imported by `globals.css` |
+| `components/sidwindow/` | the Sid window that runs the errands on the home page and `/showcase/` |
+| `components/diagrams/` | the moving explanations: the agent's loop, a synced record, the keys |
+| `content/` | `benchmarks.json`, `downloads.json`, `changelog.json` |
 
 Pages other than the home page are exported as folders (`trailingSlash: true` gives `out/privacy/index.html`), because
 nginx looks up `$uri` and `$uri/` only. Link to them with the trailing slash (`/privacy/`); `/privacy` redirects there.
 
 The privacy policy states facts about Sid and the account service (what the server keeps, retention, which outside
 services each feature contacts). When one of those changes, in this repository or in Sid's, change the policy and its
-date in the same pull request.
+date in the same pull request. The same holds for the claims on `/security/` and `/compare/` (`lib/compare.ts`, whose
+cells are dated).
 
 Code files stay at or under 500 lines (`AGENTS.md`).
 
-## Live previews
+## The Sid window
 
-The hero (`components/preview/DevicePreview.tsx`, the "Try it" link) shows Sid for Mac (a 1280 × 800 window) or Sid for
-iPhone (an iPhone 17 Pro, 402 × 874 pt) as the apps draw them, and the iPhone section shows three iPhone screens (new
-tab, tab switcher, Sid's sheet). Sizes, colors and copy are taken from `sid/crates/desktop` (GPUI) and `sid/apps/ios`
-(SwiftUI), and each component names the files it follows. Everything answers clicks, but the previews load nothing: they
-browse sample pages on `.example` hosts, and Sid's answers are written out in `demo.ts`. Do not put drawn, made-up
-browser windows on the page: show these previews instead.
+`components/sidwindow/` draws Sid for Mac at its own size (1440 wide) and scales it. Sizes, colors, words and glyphs
+are taken from `sid/crates/design-tokens` and `sid/crates/desktop`; the font is Figtree (`public/fonts/figtree/`). The
+errands are scripts (`scripts.ts`) on made-up sites, people and brands; nothing is loaded from elsewhere. When the
+app's window changes, change the matching file here.
 
-The icons, the Sid mark and the site logos come straight from the Sid repository. After the apps' icons change, run
-`node scripts/preview-assets.mjs` (with `../sid` beside this repository) and commit what it writes to
-`components/preview/data/` and `public/preview/`. When the apps' layout changes, change the matching preview component.
+The Sid mark and the site's icon come from the Sid repository: after they change, run `node scripts/preview-assets.mjs`
+(with `../sid` beside this repository) and commit what it writes.
+
+## Benchmarks and downloads
+
+`python scripts/benchmarks.py` writes `content/benchmarks.json` from the Sid checkout's `bench/history` and published
+tables. A score on the site is the best Sid has recorded on that test (a later, lower record does not replace it) and is always shown
+with the number of tasks judged.
+
+`content/downloads.json` is what the download page shows until the server's `latest.json` and `latest-windows.json`
+answer. A release is uploaded by `deploy/vps/upload-release.sh`, Windows files included when it has them;
+`deploy/vps/upload-windows.ps1` puts up a Windows setup program on its own, leaving the Mac release as it is.
 
 ## Account page
 

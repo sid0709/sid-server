@@ -1,39 +1,41 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 // Fonts come from npm and are served from this site: visitors never contact a font service.
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource-variable/instrument-sans";
-import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/inter";
+import JsonLd from "../components/site/JsonLd";
+import SiteFooter from "../components/site/SiteFooter";
+import SiteNav from "../components/site/SiteNav";
+import { organization } from "../lib/seo";
+import { SITE_NAME, SITE_URL } from "../lib/site";
 import "./globals.css";
 
-const title = "Sid — Sid will make you another Sid...";
 const description =
-  "Sid is a fast, private, tabbed browser for Mac, Windows, Linux, iPhone and iPad with a built-in AI agent.";
+  "Sid is a free web browser with a built-in AI agent for Mac and Windows. It clicks, types and fills forms while you watch, and asks before anything that is yours to decide.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://helpmesid.com"),
-  title,
+  metadataBase: new URL(SITE_URL),
+  title: { default: "Sid: AI agent browser for Mac and Windows", template: "%s | Sid" },
   description,
-  openGraph: { title, description, url: "https://helpmesid.com", siteName: "Sid", type: "website" },
-  twitter: { card: "summary_large_image", title, description },
+  applicationName: SITE_NAME,
+  openGraph: { siteName: SITE_NAME, type: "website", locale: "en_US", images: [{ url: "/og/home.png", width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image" },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#06080d",
-  colorScheme: "dark light",
-};
-
-// Runs before the first paint: marks that scripts work (so scroll reveals may hide things) and applies the theme the
-// visitor chose earlier, which avoids a flash.
-const bootScript = `(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("sid-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t)}catch(e){}})();`;
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
-      </head>
-      <body>{children}</body>
+    <html lang="en">
+      <body>
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        <SiteNav />
+        {children}
+        <SiteFooter />
+        <JsonLd data={{ "@context": "https://schema.org", "@graph": [organization, { "@type": "WebSite", name: SITE_NAME, url: SITE_URL }] }} />
+      </body>
     </html>
   );
 }
