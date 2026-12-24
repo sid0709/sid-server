@@ -7,10 +7,10 @@
     "date": "2026-12-20"
   },
   "windows": {
-    "version": "2.41.0",
+    "version": "2.45.1",
     "file": "SID-windows-x86_64-setup.exe",
-    "size": 233380497,
-    "sha256": "422b0a2c87e7243cde143b509ee065f8811682f788b4ffb7740c68fcce199fb9",
+    "size": 233974100,
+    "sha256": "21858c3682d923cf369787beef217ca85a64ad5ca86ad4f714078ae578cd5744",
     "date": "2026-12-24",
     "signedUpdates": true
   }
