@@ -36,6 +36,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
       # `out/` is the whole site. The archive goes up the tree so that it does not end up inside what it packs.
       - run: tar -czf ../site.tar.gz -C out .

@@ -18,7 +18,7 @@ export class Stopped extends Error {
 }
 
 /** `fast`: the visitor asked for less motion, so every beat lands at once and nothing travels. */
-export type Control = { stopped: boolean; paused: boolean; fast: boolean; answer?: (allow: boolean) => void };
+export type Control = { stopped: boolean; paused: boolean; fast: boolean; pace?: number; answer?: (allow: boolean) => void };
 
 type Nodes = { root: () => HTMLElement | null; sid: () => HTMLElement | null; you: () => HTMLElement | null };
 
@@ -56,7 +56,7 @@ export function makeKit(control: Control, nodes: Nodes): Kit {
       check();
       return;
     }
-    let left = ms;
+    let left = ms * (control.pace ?? 1);
     while (left > 0 || control.paused) {
       check();
       const step = control.paused ? 120 : Math.min(left, 40);

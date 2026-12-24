@@ -20,31 +20,41 @@ import "./css/flights.css";
 import "./css/stays.css";
 import "./css/forms.css";
 
-export default function SidShow({ errand: first = "meet", picker = false }: { errand?: ErrandKey; picker?: boolean }) {
+export default function SidShow({ errand: first = "meet", picker = false, landing = false }: { errand?: ErrandKey; picker?: boolean; landing?: boolean }) {
   const [errand, setErrand] = useState<ErrandKey>(first);
   const next = picker ? () => setErrand((e) => ERRAND_KEYS[(ERRAND_KEYS.indexOf(e) + 1) % ERRAND_KEYS.length]) : undefined;
-  const { view, refs, actions, paused, togglePause, replay } = useDirector(errand, next);
+  const { view, refs, actions, paused, togglePause, replay } = useDirector(errand, next, landing);
   const fit = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
+  const [zoom, setZoom] = useState(false);
 
   useEffect(() => {
     const node = fit.current;
     if (!node) return;
-    const follow = () => setScale(node.clientWidth / STAGE_W);
+    const follow = () => setScale(zoom ? Math.min(node.clientWidth / 416, node.clientHeight / STAGE_H) : node.clientWidth / STAGE_W);
     follow();
     const observer = new ResizeObserver(follow);
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [zoom]);
+
+  useEffect(() => {
+    if (!landing) return;
+    const narrow = matchMedia("(max-width:1150px)");
+    const change = () => { if (!narrow.matches) setZoom(false); };
+    narrow.addEventListener("change", change);
+    return () => narrow.removeEventListener("change", change);
+  }, [landing]);
 
   const waiting = view.run?.stands === "leave";
   const status = waiting
-    ? "Sid is waiting for you: answer the permission card."
+    ? landing ? "Sid needs your permission to send the invite." : "Sid is waiting for you: answer the permission card."
     : view.run?.stands === "taken"
       ? "You have the tab. Give it back to let Sid go on."
-      : "A scripted errand on made-up sites. Take over, stop, or answer when Sid asks.";
+      : landing ? "Interactive demo with fictional sites and people. You can take over at any time." : "A scripted errand on made-up sites. Take over, stop, or answer when Sid asks.";
 
   return (
+    <div id={landing ? "stage" : undefined} className={zoom ? "zoom" : undefined}>
     <div className="sw-show">
       {picker && (
         <div className="sw-picker" role="group" aria-label="Choose an errand">
@@ -61,7 +71,7 @@ export default function SidShow({ errand: first = "meet", picker = false }: { er
           className="sw"
           role="group"
           aria-label={`Sid for Mac: ${ERRANDS[errand].chip.toLowerCase()}, a scripted demonstration`}
-          style={{ width: STAGE_W, height: STAGE_H, transform: `scale(${scale || 1})`, visibility: scale ? undefined : "hidden" }}
+          style={{ width: STAGE_W, height: STAGE_H, transform: zoom ? `translateX(${-1232*scale}px) scale(${scale || 1})` : `scale(${scale || 1})`, left: zoom ? "50%" : undefined, visibility: scale ? undefined : "hidden" }}
         >
           <SidWindow view={view} refs={refs} actions={actions} />
         </div>
@@ -75,6 +85,14 @@ export default function SidShow({ errand: first = "meet", picker = false }: { er
           Replay
         </button>
       </div>
+    </div>
+    {landing && <>
+      {waiting && <div className="answer"><p>Send this demo invite?</p><button className="pill small" onClick={() => actions.answer(true)}>Allow</button><button className="pill small" onClick={() => actions.answer(false)}>Don’t allow</button></div>}
+      <div className="demoExtra">
+        <button id="expandDemo" className="lineLink" aria-pressed={zoom} onClick={() => {setZoom(v => !v); fit.current?.scrollIntoView({block:"center"});}}>{zoom ? "Show full browser" : "Zoom in on agent"}</button>
+        <a className="lineLink" href="/showcase/">Read the walkthroughs</a>
+      </div>
+    </>}
     </div>
   );
 }

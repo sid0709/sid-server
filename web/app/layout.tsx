@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 // Fonts come from npm and are served from this site: visitors never contact a font service.
-import "@fontsource-variable/inter";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
 import JsonLd from "../components/site/JsonLd";
 import SiteFooter from "../components/site/SiteFooter";
 import SiteNav from "../components/site/SiteNav";

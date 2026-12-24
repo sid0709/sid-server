@@ -28,7 +28,7 @@ export type Scene = {
 /** How long a permission card waits for the visitor before the stand-in pointer answers it. */
 const PATIENCE = 7000;
 
-export function makeScene(k: Kit, key: ErrandKey, update: Update): Scene {
+export function makeScene(k: Kit, key: ErrandKey, update: Update, explicitApproval = false): Scene {
   const errand = ERRANDS[key];
   const flags = (page: PageKind, next: Record<string, Flag>) =>
     update((view) => {
@@ -101,16 +101,23 @@ export function makeScene(k: Kit, key: ErrandKey, update: Update): Scene {
       control.answer = (allow) => {
         answer = allow;
       };
-      update((view) => (view.run ? { ...view, permission: question, run: { ...view.run, stands: "leave", now: "" } } : view));
-      if (k.fast) answer = true;
-      for (let waited = 0; waited < PATIENCE && answer === null; waited += 150) await k.wait(150);
-      if (answer === null) {
-        const allow = await k.hot("allow");
-        await k.you.to(allow, undefined, 700);
+      update((view) => (view.run ? { ...view, permission: explicitApproval ? "Send this invitation to Sarah and David?" : question, run: { ...view.run, stands: "leave", now: "" } } : view));
+      if (explicitApproval) {
+        while (answer === null) {
+          if (k.fast) await new Promise<void>(resolve => setTimeout(resolve, 130));
+          await k.wait(130);
+        }
+      } else {
+        if (k.fast) answer = true;
+        for (let waited = 0; waited < PATIENCE && answer === null; waited += 150) await k.wait(150);
         if (answer === null) {
-          await k.you.click();
-          // The visitor may have answered while the stand-in was pressing: theirs stands.
-          answer ??= true;
+          const allow = await k.hot("allow");
+          await k.you.to(allow, undefined, 700);
+          if (answer === null) {
+            await k.you.click();
+            // The visitor may have answered while the stand-in was pressing: theirs stands.
+            answer ??= true;
+          }
         }
       }
       control.answer = undefined;

@@ -3,9 +3,9 @@ import { SidMark } from "../SidMark";
 import SyncStatus from "./SyncStatus";
 
 const columns: [string, [string, string][]][] = [
-  ["Product", [["/download/", "Download"], ["/showcase/", "Showcase"], ["/benchmarks/", "Benchmarks"], ["/compare/", "Compare"]]],
-  ["Resources", [["/journal/", "Field notes"], ["/developers/", "Developers"], ["/changelog/", "Changelog"], ["/security/", "Privacy and sync"]]],
-  ["Account", [["/account/", "Sign in"], ["/privacy/", "Privacy policy"], ["/terms/", "Terms"]]],
+  ["Browser", [["/showcase/", "Showcase"], ["/#harness", "How it works"], ["/compare/", "Compare"], ["/benchmarks/", "Benchmarks"]]],
+  ["Resources", [["/download/", "Downloads"], ["/journal/", "Journal"], ["/developers/", "Developers"], ["/changelog/", "Changelog"]]],
+  ["Account", [["/account/", "Sign in"], ["/security/", "Security"], ["/privacy/", "Privacy policy"], ["/terms/", "Terms"]]],
 ];
 
 export default function SiteFooter() {
@@ -18,7 +18,7 @@ export default function SiteFooter() {
               <SidMark width={26} />
               Sid
             </Link>
-            <p>A web browser with an agent built in, for macOS and Windows.</p>
+            <p>Sid will make you another sid</p>
           </div>
           {columns.map(([title, links]) => (
             <nav key={title} aria-label={title}>
@@ -32,7 +32,8 @@ export default function SiteFooter() {
           ))}
         </div>
         <div className="foot-note">
-          <span>No analytics. No remote collection. Sites and brands in demos are made up.</span>
+          <span>© {new Date().getFullYear()} Sid</span>
+          <span className="foot-privacy">No analytics. No remote collection. Sites and brands in demos are made up.</span>
           <a href="mailto:sid@helpmesid.com">sid@helpmesid.com</a>
           <SyncStatus />
         </div>

@@ -33,7 +33,7 @@
   --glass: var(--softer);
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.08);
 
-  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
   --radius-xs: 6px;
   --radius-sm: 8px;
