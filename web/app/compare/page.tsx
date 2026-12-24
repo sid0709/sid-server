@@ -44,7 +44,7 @@ export default function Page() {
           <strong>You set how far it goes.</strong> Four modes, from read only to fully automatic, and secrets it can use without ever reading them.
         </p>
         <p>
-          <strong>Private from the start.</strong> Ads, trackers and third-party cookies are blocked, sync is end-to-end encrypted, and there is a Tor window when you need one.
+          <strong>Private from the start.</strong> Ads, trackers and third-party cookies are blocked, sync is encrypted on your device with end-to-end encryption one switch away, and there is a Tor window when you need one.
         </p>
         <p>
           <strong>Where others are ahead.</strong> Sid has no Linux package and no iPhone app on the App Store yet. Wait if you need either.

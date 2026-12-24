@@ -15,7 +15,7 @@ When the agent works, your request, what it observes on the page and the memorie
 
 ## Sync
 
-Synced data is end-to-end encrypted: the server stores what it cannot read. The [privacy policy](/privacy/) says exactly what is kept.
+Synced data is encrypted on your device before it is sent. With end-to-end encryption on, the server stores what it cannot read. The [privacy policy](/privacy/) says exactly what is kept.
 
 ## No analytics
 
