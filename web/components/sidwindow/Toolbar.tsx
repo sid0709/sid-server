@@ -38,7 +38,7 @@ export function Toolbar({ view }: { view: ShowView }) {
         </span>
         <span className="sw-chip" data-word={word}>
           <SidMarkGlyph size={20} />
-          {word}
+          <span>{word}</span>
         </span>
         {!start && (
           <>

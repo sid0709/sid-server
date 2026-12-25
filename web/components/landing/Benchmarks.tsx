@@ -22,7 +22,7 @@ function Inspector({ board: b, first }: { board: Board; first: boolean }) {
   return <>
     <div>
       <h3>{b.name}</h3>
-      {s && <div className="stat">{result(b, first)}<small>{passed == null ? `Mean over ${count(b,first)} tasks` : `${passed} of ${count(b,first)} passed`}</small></div>}
+      {s && <div className="stat"><span>{result(b, first)}</span><small>{passed == null ? `Mean over ${count(b,first)} tasks` : `${passed} of ${count(b,first)} passed`}</small></div>}
       <p>{b.about}</p>
       {s ? <>
         <p>{s.ran} attempted · {s.leftOut} excluded · {s.reruns} retries · {s.overturned} verdicts reversed.</p>
@@ -73,7 +73,7 @@ export default function Benchmarks() {
         </tr>; })}</tbody>
       </table>
     </div>
-    <p className="explain">{first ? "First attempts include all tasks run, before retries or review." : "Reviewed results use each task’s best recorded outcome, with retries and human review. Tasks without a verdict are excluded."} Odysseys 2 is a mean score out of 100. Time and cost cover the whole run.</p>
+    <p className="explain"><span>{first ? "First attempts include all tasks run, before retries or review." : "Reviewed results use each task’s best recorded outcome, with retries and human review. Tasks without a verdict are excluded."}</span> Odysseys 2 is a mean score out of 100. Time and cost cover the whole run.</p>
     <div className="analysis" id="inspector" aria-live="polite" ref={inspector}><Inspector key={selected} board={benchmarks.boards[selected]} first={first}/></div>
     <details className="notes"><summary>How Sid measures each task</summary>
       <p>Each task starts in a fresh profile in the Sid app. The runner declines requests for approval. Reviewed scores use the best recorded outcome per task after retries and manual review. Cases that could not be judged or ended waiting for a person are excluded. First attempts include all runs before review.</p>

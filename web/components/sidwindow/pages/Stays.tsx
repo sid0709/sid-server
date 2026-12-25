@@ -134,7 +134,7 @@ export function StayPage({ view, stay }: { view: ShowView; stay: keyof typeof ST
           </div>
           <span className="st-save" data-hot="st-save" data-on={f("save") || undefined}>
             <Icon name="heart" size={15} />
-            {f("save") ? "Saved" : "Save"}
+            <span>{f("save") ? "Saved" : "Save"}</span>
           </span>
         </div>
         <div className="st-shots" data-one={s.shots.length === 1 || undefined}>

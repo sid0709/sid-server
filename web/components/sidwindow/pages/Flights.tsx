@@ -46,7 +46,7 @@ export function Flights({ view }: { view: ShowView }) {
         </div>
         <div className="fl-field fl-who" data-hot="fl-two" data-on={f("two") || undefined}>
           <small>Travelers</small>
-          {f("two") ? "2 adults" : "1 adult"}
+          <span>{f("two") ? "2 adults" : "1 adult"}</span>
         </div>
       </div>
       <div className="fl-filters">

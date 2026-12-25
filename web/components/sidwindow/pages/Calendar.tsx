@@ -184,7 +184,7 @@ function Editor({ view }: { view: ShowView }) {
           )}
           {f("who") ? (
             <span>
-              {f("who")}
+              <span>{f("who")}</span>
               <i className="sw-caret" />
             </span>
           ) : (
@@ -201,7 +201,7 @@ function Editor({ view }: { view: ShowView }) {
         <Icon name="more" size={15} stroke={3} />
         {f("desc") ? (
           <span>
-            {f("desc")}
+            <span>{f("desc")}</span>
             {f("focus") === "desc" && <i className="sw-caret" />}
           </span>
         ) : (

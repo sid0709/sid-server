@@ -73,7 +73,7 @@ export function RunCard({ view, actions }: { view: ShowView; actions: RunActions
                   {current && page.host && page.fav && (
                     <span className="sw-site">
                       <FavBadge fav={page.fav} size={15} />
-                      {page.host}
+                      <span>{page.host}</span>
                     </span>
                   )}
                 </div>
@@ -90,7 +90,7 @@ export function RunCard({ view, actions }: { view: ShowView; actions: RunActions
           </span>
         ) : (
           <button type="button" className="sw-fold" aria-expanded={run.open} onClick={actions.toggleSteps} data-hot="fold">
-            {run.open ? "Hide the steps" : `Show all ${run.steps.length} steps`}
+            <span>{run.open ? "Hide the steps" : `Show all ${run.steps.length} steps`}</span>
             <span data-up={run.open || undefined}>
               <AppIcon name="chev" size={12} />
             </span>
@@ -98,15 +98,15 @@ export function RunCard({ view, actions }: { view: ShowView; actions: RunActions
         )}
       </div>
       {live ? (
-        <div className="sw-live">
+        <div key="live" className="sw-live">
           <span>
             <AppIcon name="timer" size={13} />
-            {clock(run.seconds)}
+            <span>{clock(run.seconds)}</span>
           </span>
           ·<b>{money(run.cost)}</b>
         </div>
       ) : (
-        <div className="sw-took">
+        <div key="took" className="sw-took">
           <AppIcon name="timer" size={13} />
           {stands === "stopped" ? "Stopped after" : "Took"} {run.seconds >= 60 ? `${Math.floor(run.seconds / 60)}m ${run.seconds % 60}s` : `${run.seconds}s`} ·
           <b>{money(run.cost)}</b>

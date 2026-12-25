@@ -45,7 +45,7 @@ export function Quote({ view }: { view: ShowView }) {
     <div className="pdf">
       <div className="pdf-bar">
         <b>quote_b.pdf</b>
-        <span data-hot="pdf-page">{at} / 2</span>
+        <span data-hot="pdf-page">{`${at} / 2`}</span>
         <span>100%</span>
       </div>
       <div className="pdf-view">
@@ -125,7 +125,7 @@ export function Vendor({ view }: { view: ShowView }) {
           <label>
             Amount (USD)
             <span className="vr-input" data-hot="vr-amount" data-focus={focus === "amount" || undefined}>
-              {amount}
+              <span>{amount}</span>
               {focus === "amount" && <i className="sw-caret" />}
             </span>
           </label>

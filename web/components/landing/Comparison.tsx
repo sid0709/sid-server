@@ -53,7 +53,7 @@ export default function Comparison() {
           <tbody>{rows.map(row => <tr key={row.feature}><th scope="row">{row.feature}</th>{indices.map(i => <td key={i}><FeatureCell cell={row.cells[i]}/></td>)}</tr>)}</tbody>
         </table>
       </div>
-      <div className="tablefoot"><span>Desktop defaults · {longDay(CHECKED)}</span><span aria-live="polite">{rows.length} features · {indices.length} browsers</span></div>
+      <div className="tablefoot"><span>Desktop defaults · {longDay(CHECKED)}</span><span aria-live="polite">{`${rows.length} features · ${indices.length} browsers`}</span></div>
       <details className="notes"><summary>Sources and limitations</summary>
         <p>These entries reflect Sid’s comparison on {longDay(CHECKED)}. “No agent” means the feature does not apply. “Not found” means the vendor made no clear statement. † marks a feature absent from the reviewed pages without an explicit statement. Comet entries use search summaries of Perplexity’s pages. Availability can vary by plan and region.</p>
         <div id="refs">{SOURCES.map(([name, refs]) => <div key={name}><strong>{name}</strong> · {refs.map(([title, url],i) => <span key={url}>{i > 0 && ", "}<a href={url} target="_blank" rel="noopener noreferrer">{title}</a></span>)}</div>)}</div>
