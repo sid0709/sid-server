@@ -29,6 +29,7 @@ VPS (see `docs/deploy-vps.md`). Nothing here needs a database.
 | `app/styles/` | the stylesheet, split by area and imported by `globals.css` |
 | `components/sidwindow/` | the Sid window that runs the errands on the home page and `/showcase/` |
 | `components/diagrams/` | the moving explanations: the agent's loop, a synced record, the keys |
+| `instrumentation-client.ts`, `lib/translators.ts` | what keeps a page working while a browser translates it |
 | `content/` | `benchmarks.json`, `downloads.json`, `changelog.json` |
 
 Pages other than the home page are exported as folders (`trailingSlash: true` gives `out/privacy/index.html`), because
@@ -50,6 +51,15 @@ app's window changes, change the matching file here.
 
 The Sid mark and the site's icon come from the Sid repository: after they change, run `node scripts/preview-assets.mjs`
 (with `../sid` beside this repository) and commit what it writes.
+
+## Pages a browser translates
+
+Google's and Edge's translators rearrange the page behind React's back. `lib/translators.ts` says how, and holds the
+guard that keeps React from giving up the page; `instrumentation-client.ts` runs it before React starts. What the page
+then says is up to the components: text that changes stands alone in its element, as one string, because beside other
+text or elements the old words would stay. The Sid window asks not to be translated (`translate="no"`).
+
+`tests/translated.test.mjs` runs the site's moving parts on a translated page. Add new ones there.
 
 ## Benchmarks and downloads
 

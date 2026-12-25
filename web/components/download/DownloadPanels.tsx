@@ -64,9 +64,7 @@ function Card({ panel, file, mine }: { panel: Panel; file: State; mine: boolean 
         <p>This download is not on the server right now. Try again later.</p>
       ) : (
         <>
-          <p>
-            Version {file.version}, {megabytes(file.size)}, {day(file.date)}
-          </p>
+          <p>{`Version ${file.version}, ${megabytes(file.size)}, ${day(file.date)}`}</p>
           <p>
             <a className="btn btn-solid" href={DOWNLOADS[panel.system]} download>
               Download for {panel.system === "mac" ? "Mac" : "Windows"}

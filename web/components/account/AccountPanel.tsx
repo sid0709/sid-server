@@ -80,9 +80,7 @@ export default function AccountPanel({ onSignedOut }: { onSignedOut: () => void 
           </div>
           <div>
             <dt>Encrypted data stored</dt>
-            <dd>
-              {size(account.quota.used)} of {size(account.quota.limit)}
-            </dd>
+            <dd>{`${size(account.quota.used)} of ${size(account.quota.limit)}`}</dd>
           </div>
         </dl>
         {account.keys === false ? (
@@ -117,9 +115,7 @@ export default function AccountPanel({ onSignedOut }: { onSignedOut: () => void 
               <div>
                 <strong>{device.name}</strong>
                 {device.current && <span className="device-badge">This website</span>}
-                <span>
-                  {PLATFORMS[device.platform] ?? device.platform} · last used {day(device.last_seen_at)}
-                </span>
+                <span>{`${PLATFORMS[device.platform] ?? device.platform} · last used ${day(device.last_seen_at)}`}</span>
               </div>
               {!device.current && (
                 <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => remove(device)}>

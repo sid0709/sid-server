@@ -42,7 +42,7 @@ export function Kite({ view }: { view: ShowView }) {
           <Icon name="search" size={17} />
           {f("q") ? (
             <span className="kite-q">
-              {f("q")}
+              <span>{f("q")}</span>
               {!f("res") && <i className="sw-caret" />}
             </span>
           ) : (

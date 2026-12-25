@@ -66,9 +66,11 @@ export default function SidShow({ errand: first = "meet", picker = false, landin
         </div>
       )}
       <div ref={fit} className="sw-fit" style={{ aspectRatio: `${STAGE_W} / ${STAGE_H}` }}>
+        {/* A picture of the app at work, typed out letter by letter: a browser's translator is asked to leave it be. */}
         <div
           ref={refs.root}
           className="sw"
+          translate="no"
           role="group"
           aria-label={`Sid for Mac: ${ERRANDS[errand].chip.toLowerCase()}, a scripted demonstration`}
           style={{ width: STAGE_W, height: STAGE_H, transform: zoom ? `translateX(${-1232*scale}px) scale(${scale || 1})` : `scale(${scale || 1})`, left: zoom ? "50%" : undefined, visibility: scale ? undefined : "hidden" }}

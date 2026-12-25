@@ -16,11 +16,7 @@ function Line({ view }: { view: ShowView }) {
   if (run?.stands === "leave") return <span className="sw-sub" data-waiting>Needs your input</span>;
   if (run?.stands === "taken") return <span className="sw-sub" data-waiting>You have the tab until you give it back</span>;
   if (run?.stands === "working")
-    return (
-      <span className="sw-sub">
-        Working · {clock(run.seconds)} · {money(run.cost)}
-      </span>
-    );
+    return <span className="sw-sub">{`Working · ${clock(run.seconds)} · ${money(run.cost)}`}</span>;
   const title = PAGES[activePage(view)];
   return <span className="sw-sub">{title.host ? `Sees ${title.title}` : "Sees this tab"}</span>;
 }
@@ -164,13 +160,13 @@ export function Panel({ view, actions }: { view: ShowView; actions: PanelActions
           <span className="sw-input">
             {view.draft ? (
               <>
-                {view.draft}
+                <span>{view.draft}</span>
                 <i className="sw-caret" />
               </>
             ) : (
               <span className="sw-ph">
                 {view.typing && <i className="sw-caret" />}
-                {busy ? "Tell Sid something while it works" : "Ask about this tab, or give a task"}
+                <span>{busy ? "Tell Sid something while it works" : "Ask about this tab, or give a task"}</span>
               </span>
             )}
           </span>

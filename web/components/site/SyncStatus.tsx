@@ -8,7 +8,7 @@ export default function SyncStatus() {
   return (
     <a className="footer-status" href="/healthz" rel="nofollow" data-state={info.state}>
       <i aria-hidden="true" />
-      {info.state === "online" ? "Sync service online" : info.state === "checking" ? "Checking sync service" : "Sync status"}
+      <span>{info.state === "online" ? "Sync service online" : info.state === "checking" ? "Checking sync service" : "Sync status"}</span>
     </a>
   );
 }
